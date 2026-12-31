@@ -56,8 +56,8 @@ aside th{color:var(--soft);font-size:12.5px;border:0}aside td:first-child,aside 
 <label>연결 강도 <input type="range" id="wmin" min="0.1" max="0.95" step="0.05" value="0.4"><output></output></label>
 <label>함께 나온 횟수 <input type="range" id="nmin" min="2" max="15" value="3"><output></output></label>
 <label><input type="checkbox" id="gap" checked>본문 거리 반영</label><label><input type="checkbox" id="ton" checked>나무 줄기</label><label><input type="checkbox" id="lon" checked>개념어 연결</label><label><input type="checkbox" id="rings" checked>빈도 고리</label></div>
-<div class="legend"><span>별: 개념어(클수록, 가운데일수록 자주 나옴)</span><span>이어진 힘 약함 <i id="bar"></i> 강함</span><span><svg viewBox="0 0 14 14"><path d="M0 7H14" stroke="var(--soft)" stroke-width="1.5"/></svg>나무 줄기</span><span><svg viewBox="0 0 14 14"><path d="M0 9Q7 2 14 9" fill="none" stroke="var(--star)" stroke-width="3"/></svg>개념어 연결(굵을수록 강함)</span><span id="lcount"></span><span id="more"></span></div>
-<div class="stage"><div id="sky"></div><div class="float"><button id="ego" aria-pressed="false" hidden>이 말을 가운데로</button><button id="bend" aria-pressed="true">선 묶기</button><button id="spin" aria-pressed="false">자동 회전</button><button id="fit">전체 보기</button><button data-zoom="1.25" aria-label="크게">＋</button><button data-zoom="0.8" aria-label="작게">－</button><button id="aslist" aria-pressed="false">목록</button></div>
+<div class="legend"><span>별: 개념어(넓이 = 빈도, 가운데일수록 자주 나옴)</span><span>이어진 힘 약함 <i id="bar"></i> 강함</span><span><svg viewBox="0 0 14 14"><path d="M0 7H14" stroke="var(--soft)" stroke-width="1.5"/></svg>나무 줄기</span><span><svg viewBox="0 0 14 14"><path d="M0 9Q7 2 14 9" fill="none" stroke="var(--star)" stroke-width="3"/></svg>개념어 연결(굵기 = 강도)</span><span id="lcount"></span><span id="more"></span></div>
+<div class="stage"><div id="sky"></div><div class="float"><button id="ego" aria-pressed="false" hidden>이 말을 가운데로</button><button id="bend" aria-pressed="false">선 묶기</button><button id="spin" aria-pressed="false">자동 회전</button><button id="fit">전체 보기</button><button data-zoom="1.25" aria-label="크게">＋</button><button data-zoom="0.8" aria-label="작게">－</button><button id="aslist" aria-pressed="false">목록</button></div>
 <div class="scroll" id="list" hidden></div></div></section>
 <section class="view" id="talk" aria-label="반론과 답변" hidden>
 <div class="tools"><label>게송 <select id="debate"></select></label><button id="prev">이전</button><button id="next">다음</button></div>
@@ -102,7 +102,7 @@ const gout=C.map(()=>[]),gin=C.map(()=>[]);D.gloss.forEach(([a,b,at])=>{gout[a].
 
 function aboutConcept(i){const c=C[i],co=near[i].filter(([,p])=>p.n>=3).sort((x,y)=>y[1].w-x[1].w).slice(0,12);
  const row=(t,l)=>l.length?`<h3>${t}</h3><p>${l.map(([j])=>cbtn(j)).join(', ')}</p>`:'';
- info.innerHTML=`<h2>${named(c)}</h2><table><tr><td>빈도</td><td>${c.f}회</td></tr><tr><td>이어진 힘</td><td>${c.pull.toFixed(1)}</td></tr><tr><td>분포</td><td>게송 단위 54개 중 ${c.df}개</td></tr><tr><td>풀이</td><td>${c.gn}곳</td></tr><tr><td>논쟁 비율</td><td>${pct(c.vr)} (${c.v}회)</td></tr></table>
+ info.innerHTML=`<h2>${named(c)}</h2><table><tr><td>빈도</td><td>${c.f}회</td></tr><tr><td>이어진 힘</td><td>${c.pull.toFixed(1)}</td></tr><tr><td>분포</td><td>게송 단위 ${units.length}개 중 ${c.df}개</td></tr><tr><td>풀이</td><td>${c.gn}곳</td></tr><tr><td>논쟁 비율</td><td>${pct(c.vr)} (${c.v}회)</td></tr></table>
  <p><button data-star="${i}">성좌에서 보기</button> <button data-net="${i}">이 말을 가운데로</button></p>`+(up[i]?`<h3>줄기</h3><p>${stemOf(i).slice(1).map((j,k)=>`${cbtn(j)} <span class="soft">${up[stemOf(i)[k]].p.w.toFixed(2)}</span>`).join(' › ')}</p><p class="soft">자기보다 자주 나오는 말 가운데 가장 강하게 이어진 말을 차례로 따라간 것이다.</p>`:'')+(co.length?`<h3>강하게 이어진 개념어</h3><table><tr><th>개념어</th><th>횟수</th><th>거리</th><th>강도</th></tr>${co.map(([j,p])=>`<tr><td>${cbtn(j)}</td><td><button class="link" data-p="${pkey(i,j)}">${p.n}</button></td><td>${far(p)}</td><td>${p.w.toFixed(2)}</td></tr>`).join('')}</table><p class="soft">세 번 이상 함께 나온 것만. 거리는 가장 가까운 상대까지 사이에 놓인 글자 수의 중앙값이다. 횟수를 누르면 단락이 열린다.</p>`:'')
  +row('이 말의 풀이에 나오는 개념어',gout[i])+row('이 말로 풀이되는 개념어',gin[i])
  +`<h3>나오는 곳</h3><ul>${Object.keys(c.u).map(Number).sort((a,b)=>a-b).map(u=>`<li>${read('u'+units[u].n,units[u].n)} ${esc(units[u].t)} <span class="soft">${c.u[u]}회${c.g[u]?', 풀이 '+c.g[u]:''}</span></li>`).join('')}</ul>`}
@@ -116,7 +116,8 @@ info.onclick=tapConcept;function tapConcept(e){const b=e.target.closest('button'
 
 /* 3차원 화면의 바탕. 그리는 방식(공·안개·묶음 곡선·깊이 윤곽·카메라)은 '인용 관계망 대시보드'의 성좌도 3D를 따랐다. three.js r149(MIT)를 함께 담는다. */
 /* ---- 공간: 3차원 화면의 바탕 ---- */
-const FOV=38,SEG=22,CALM=matchMedia('(prefers-reduced-motion: reduce)'),BEND=.5;
+// 별의 크기가 앞뒤에 따라 달라지지 않도록 아주 멀리서 좁게 본다(원근이 거의 없다). 거리 d는 시야각이 FOV일 때의 값으로 다루고 실제 카메라는 FAR배 멀리 둔다
+const FOV=38,LENS=.25,FAR=Math.tan(FOV/360*Math.PI)/Math.tan(LENS/360*Math.PI),SEG=22,CALM=matchMedia('(prefers-reduced-motion: reduce)'),BEND=.5;
 const vec=n=>{const h=css(n);return[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255)},ease3=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 /* ---- 셰이더 ---- */
 const TEX=64,FETCH=`uniform highp sampler2D tPos;uniform highp sampler2D tCol;
@@ -124,7 +125,7 @@ vec4 posOf(float i){int k=int(i+.5);return texelFetch(tPos,ivec2(k%${TEX},k/${TE
 vec4 colOf(float i){int k=int(i+.5);return texelFetch(tCol,ivec2(k%${TEX},k/${TEX}),0);}
 `;
 const BALL_VS=`in vec2 corner;in float idx;in float ring;uniform float uHover;uniform float uPick;out vec2 vP;out vec3 vColor;out float vEmph;out float vR;out vec3 vView;out float vRing;out float vHot;
-${FETCH}void main(){vec4 p=posOf(idx),c=colOf(idx);float r=p.w;vHot=abs(idx-uHover)<.5||abs(idx-uPick)<.5?1.:0.;r*=1.+.2*vHot;vRing=ring;vColor=c.rgb;vEmph=c.a;vR=r;vP=corner*(ring>.5?1.75:1.12);
+${FETCH}void main(){vec4 p=posOf(idx),c=colOf(idx);float r=p.w;vHot=abs(idx-uHover)<.5||abs(idx-uPick)<.5?1.:0.;vRing=ring;vColor=c.rgb;vEmph=c.a;vR=r;vP=corner*(ring>.5?1.75:1.12);
 vec4 mv=modelViewMatrix*vec4(p.xyz,1.);mv.xy+=vP*r;vView=mv.xyz;gl_Position=r>0.?projectionMatrix*mv:vec4(2.,2.,2.,1.);}`;
 const BALL_FS=`uniform vec3 uBg;uniform vec3 uInk;uniform float uFogNear;uniform float uFogFar;uniform float uDark;uniform mat4 projectionMatrix;
 in vec2 vP;in vec3 vColor;in float vEmph;in float vR;in vec3 vView;in float vRing;in float vHot;out vec4 outColor;
@@ -134,7 +135,7 @@ col=vColor*(.42+.20*hemi+.52*key)+vec3(.28)*spec;col=mix(col,uInk,vHot*smoothste
 else{if(vRing<.5)discard;a=smoothstep(1.34-w,1.34+w,d)-smoothstep(1.62-w,1.62+w,d);col=mix(vColor,uInk,.45);}
 if(a<.02)discard;float fog=smoothstep(uFogNear,uFogFar,-vView.z)*.68;col=mix(col,uBg,fog);col=mix(uBg,col,mix(uDark>.5?.2:.16,1.,vEmph));
 float vz=vView.z+z;gl_FragDepth=.5+.5*(projectionMatrix[2][2]*vz+projectionMatrix[3][2])/-vz;if(vEmph<.5)gl_FragDepth=.9998+gl_FragDepth*.0001;outColor=vec4(col,a);}`;
-// 선: info = (종류 0 줄기·1 연결, 굵기 px, 진하기, 강조)
+// 선: info = (종류 0 줄기·1 연결, 굵기 px, 진하기, 강조). 굵기는 화면 픽셀이 선에 덮인 만큼 칠해 1px보다 가는 선도 값대로 나타낸다
 const EDGE_VS=`in vec2 strip;in vec4 ends;in vec4 info;uniform float uBundle;uniform vec2 uView;out float vSide;out vec3 vColor;out vec4 vInfo;out float vDepth;out float vT;
 ${FETCH}vec3 bez(vec3 a,vec3 b,vec3 c,vec3 d,float t){float s=1.-t;return s*s*s*a+3.*s*s*t*b+3.*s*t*t*c+t*t*t*d;}
 vec4 clip(vec3 p){return projectionMatrix*modelViewMatrix*vec4(p,1.);}
@@ -142,25 +143,25 @@ void main(){vec4 A=posOf(ends.x),B=posOf(ends.y);if(A.w<=0.||B.w<=0.){gl_Positio
 vec3 la=mix(A.xyz,B.xyz,.3333),lb=mix(A.xyz,B.xyz,.6667);float k=info.x*uBundle*.85*(info.w>.5?.6:1.);
 vec3 p1=mix(la,posOf(ends.z).xyz,k),p2=mix(lb,posOf(ends.w).xyz,k);float t=strip.x;
 vec4 c=clip(bez(A.xyz,p1,p2,B.xyz,t)),c0=clip(bez(A.xyz,p1,p2,B.xyz,max(t-.01,0.))),c1=clip(bez(A.xyz,p1,p2,B.xyz,min(t+.01,1.)));
-vec2 dir=(c1.xy/max(c1.w,1e-3)-c0.xy/max(c0.w,1e-3))*uView;dir=length(dir)>1e-6?normalize(dir):vec2(1.,0.);float w=info.y+1.;vDepth=c.w;c.xy+=vec2(-dir.y,dir.x)*strip.y*w/uView*c.w;gl_Position=c;
+vec2 dir=(c1.xy/max(c1.w,1e-3)-c0.xy/max(c0.w,1e-3))*uView;dir=length(dir)>1e-6?normalize(dir):vec2(1.,0.);float w=info.y*.5+1.;vDepth=c.w;c.xy+=vec2(-dir.y,dir.x)*strip.y*w*2./uView*c.w;gl_Position=c;
 vSide=strip.y*w;vInfo=info;vT=t;vColor=mix(colOf(ends.x).rgb,colOf(ends.y).rgb,smoothstep(.15,.85,t));}`;
-const EDGE_FS=`uniform vec3 uBg;uniform vec3 uInk;uniform vec3 uStar;uniform float uFogNear;uniform float uFogFar;in float vSide;in vec3 vColor;in vec4 vInfo;in float vDepth;in float vT;out vec4 outColor;
-void main(){float fog=smoothstep(uFogNear,uFogFar,vDepth),edge=1.-smoothstep(vInfo.y-.4,vInfo.y+.9,abs(vSide));vec3 col=vInfo.x<.5?mix(vColor,uInk,vInfo.w>.5?1.:.35):uStar;
-float a=vInfo.z*edge*(1.-.7*fog);if(a<.004)discard;outColor=vec4(mix(col,uBg,fog*.4),a);}`;
+const EDGE_FS=`uniform vec3 uBg;uniform vec3 uInk;uniform vec3 uStar;uniform float uFogNear;uniform float uFogFar;uniform float uDpr;in float vSide;in vec3 vColor;in vec4 vInfo;in float vDepth;in float vT;out vec4 outColor;
+void main(){float fog=smoothstep(uFogNear,uFogFar,vDepth),h=vInfo.y*.5,s=abs(vSide),q=.5/uDpr,edge=clamp((min(h,s+q)-max(-h,s-q))*uDpr,0.,1.);vec3 col=vInfo.x<.5?mix(vColor,uInk,vInfo.w>.5?1.:.35):uStar;
+float a=vInfo.z*edge*(1.-.45*fog);if(a<.004)discard;outColor=vec4(mix(col,uBg,fog*.4),a);}`;
 const POST_VS=`out vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
-const POST_FS=`uniform sampler2D tScene;uniform highp sampler2D tDepth;uniform vec2 uPx;uniform float uNear;uniform float uFar;uniform float uEdl;in vec2 vUv;out vec4 outColor;
-float dist(vec2 uv){float z=texture(tDepth,uv).r*2.-1.;return 2.*uNear*uFar/(uFar+uNear-z*(uFar-uNear));}
+const POST_FS=`uniform sampler2D tScene;uniform highp sampler2D tDepth;uniform vec2 uPx;uniform float uNear;uniform float uFar;uniform float uBack;uniform float uEdl;in vec2 vUv;out vec4 outColor;
+float dist(vec2 uv){float z=texture(tDepth,uv).r*2.-1.;return max(.2,2.*uNear*uFar/(uFar+uNear-z*(uFar-uNear))-uBack);}
 void main(){vec3 c=texture(tScene,vUv).rgb;if(texture(tDepth,vUv).r<.99999){float d=log2(dist(vUv)),s=0.;for(int i=0;i<8;i++){float a=float(i)*.7854;s+=min(max(0.,d-log2(dist(vUv+vec2(cos(a),sin(a))*uPx))),.12);}c*=exp(-s*uEdl);}outColor=vec4(c,1.);}`;
 
 const glass={transparent:true,depthWrite:false};
 /* 이어받는 쪽이 채울 것: target(n) 자리, refresh() 색·크기·선, fit() 맞춤, tip(n) 귀띔, chosen(n,x,y) 눌림. 있으면 쓰는 것: shaped(), before(), extra(put), told(), lineTip(x,y) */
 class Space{
- constructor(wrap,list,btn,label){Object.assign(this,{wrap,list,btn,lit:null,path:new Set(),picked:null,over:null,hidden:0,bundle:BEND,dirty:true,spin:!CALM.matches});
+ constructor(wrap,list,btn,label){Object.assign(this,{wrap,list,btn,lit:null,path:new Set(),picked:null,over:null,hidden:0,bundle:0,dirty:true,spin:!CALM.matches});
   this.cur={th:.5,ph:1.2,d:5,t:[0,0,0]};this.goal={th:.5,ph:1.2,d:3.6,t:[0,0,0]};
   this.r=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});if(!this.r.capabilities.isWebGL2)throw new Error('WebGL2 없음');
   this.r.setPixelRatio(Math.min(2,devicePixelRatio||1));this.cv=this.r.domElement;this.cv.tabIndex=0;this.cv.setAttribute('aria-label',label+' 화살표 키로 돌리고 +와 -로 크기를 바꿉니다. 같은 내용을 목록으로 볼 수 있습니다.');
-  this.top=document.createElement('canvas');this.top.className='names';wrap.append(this.cv,this.top);this.ctx=this.top.getContext('2d');this.scene=new THREE.Scene();this.cam=new THREE.PerspectiveCamera(FOV,1,.02,40);
-  const f=v=>({value:v}),v3=()=>f(new THREE.Vector3());this.u={tPos:f(null),tCol:f(null),uHover:f(-1),uPick:f(-1),uBg:v3(),uInk:v3(),uStar:v3(),uFogNear:f(1),uFogFar:f(5),uDark:f(0),uBundle:f(BEND),uView:f(new THREE.Vector2(1,1))};
+  this.top=document.createElement('canvas');this.top.className='names';wrap.append(this.cv,this.top);this.ctx=this.top.getContext('2d');this.scene=new THREE.Scene();this.cam=new THREE.PerspectiveCamera(LENS,1,1,4000);
+  const f=v=>({value:v}),v3=()=>f(new THREE.Vector3());this.u={tPos:f(null),tCol:f(null),uHover:f(-1),uPick:f(-1),uBg:v3(),uInk:v3(),uStar:v3(),uFogNear:f(1),uFogFar:f(5),uDark:f(0),uBundle:f(0),uDpr:f(1),uView:f(new THREE.Vector2(1,1))};
   this.pos=new Float32Array(TEX*8*4);this.col=new Float32Array(TEX*8*4);for(const[k,a]of[['tPos',this.pos],['tCol',this.col]]){const t=new THREE.DataTexture(a,TEX,8,THREE.RGBAFormat,THREE.FloatType);t.needsUpdate=true;this.u[k].value=t}
   this.meshes();this.bind()}
  start(){this.place(true);this.refresh();new ResizeObserver(()=>this.resize()).observe(this.wrap);this.resize();this.turn(this.spin);const loop=t=>{this.tick(t);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
@@ -170,9 +171,9 @@ class Space{
  meshes(){const B=THREE.BufferAttribute;this.balls=this.mesh(this.mat(BALL_VS,BALL_FS,{alphaToCoverage:true,side:THREE.DoubleSide}),0);this.lines=this.mesh(this.mat(EDGE_VS,EDGE_FS,{...glass,side:THREE.DoubleSide}),2);
   const g=this.balls.geometry;g.setAttribute('corner',new B(new Float32Array([-1,-1,1,-1,1,1,-1,1]),2));g.setIndex([0,1,2,0,2,3]);this.inst(g,'idx',this.list.map(n=>n.i),1);this.inst(g,'ring',this.list.map(()=>0),1);g.instanceCount=this.list.length;
   const st=[],ix=[];for(let i=0;i<=SEG;i++)st.push(i/SEG,-1,i/SEG,1);for(let i=0;i<SEG;i++){const k=i*2;ix.push(k,k+1,k+2,k+1,k+3,k+2)}this.lines.geometry.setAttribute('strip',new B(new Float32Array(st),2));this.lines.geometry.setIndex(ix);
-  this.pu={tScene:{value:null},tDepth:{value:null},uPx:{value:new THREE.Vector2()},uNear:{value:.02},uFar:{value:40},uEdl:{value:2}};this.ps=new THREE.Scene();this.pc=new THREE.OrthographicCamera(-1,1,1,-1,0,1);const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:POST_VS,fragmentShader:POST_FS,uniforms:this.pu,depthTest:false,depthWrite:false}));q.frustumCulled=false;this.ps.add(q)}
+  this.pu={tScene:{value:null},tDepth:{value:null},uPx:{value:new THREE.Vector2()},uNear:{value:1},uFar:{value:40},uBack:{value:0},uEdl:{value:2}};this.ps=new THREE.Scene();this.pc=new THREE.OrthographicCamera(-1,1,1,-1,0,1);const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:POST_VS,fragmentShader:POST_FS,uniforms:this.pu,depthTest:false,depthWrite:false}));q.frustumCulled=false;this.ps.add(q)}
  resize(){const b=this.wrap.getBoundingClientRect();if(!b.width||!b.height)return;const first=!this.W;this.W=b.width;this.H=b.height;this.r.setSize(b.width,b.height);const s=this.r.getDrawingBufferSize(new THREE.Vector2()),d=this.r.getPixelRatio();if(this.rt){this.rt.depthTexture.dispose();this.rt.dispose()}
-  this.rt=new THREE.WebGLRenderTarget(s.x,s.y,{samples:4,depthTexture:new THREE.DepthTexture(s.x,s.y,THREE.UnsignedIntType)});this.pu.tScene.value=this.rt.texture;this.pu.tDepth.value=this.rt.depthTexture;this.pu.uPx.value.set(1.6*d/s.x,1.6*d/s.y);this.top.width=s.x;this.top.height=s.y;this.cam.aspect=b.width/b.height;this.cam.updateProjectionMatrix();this.u.uView.value.set(b.width,b.height);if(first){this.fit();Object.assign(this.cur,{d:this.goal.d*1.35,t:[...this.goal.t]})}this.dirty=true;if(this.lit)this.render()}
+  this.rt=new THREE.WebGLRenderTarget(s.x,s.y,{samples:4,depthTexture:new THREE.DepthTexture(s.x,s.y,THREE.UnsignedIntType)});this.pu.tScene.value=this.rt.texture;this.pu.tDepth.value=this.rt.depthTexture;this.pu.uPx.value.set(1.6*d/s.x,1.6*d/s.y);this.top.width=s.x;this.top.height=s.y;this.cam.aspect=b.width/b.height;this.cam.updateProjectionMatrix();this.u.uView.value.set(b.width,b.height);this.u.uDpr.value=d;if(first){this.fit();Object.assign(this.cur,{d:this.goal.d*1.35,t:[...this.goal.t]})}this.dirty=true;if(this.lit)this.render()}
  // 새 자리로 옮긴다. 보이지 않던 별은 그 자리에서 나타난다
  place(now){const to=this.pos.slice(),from=this.pos.slice();this.list.forEach(n=>{const k=n.i*4,p=this.target(n);to.set(p,k);if(!this.pos[k+3])from.set(p,k)});this.morph={from,to,t0:performance.now(),ms:now||CALM.matches?0:1100};this.step(performance.now())}
  step(now){const m=this.morph,t=m.ms?Math.min(1,(now-m.t0)/m.ms):1,e=ease3(t);for(let i=0;i<this.list.length*4;i+=4)for(let d=0;d<3;d++)this.pos[i+d]=m.from[i+d]+(m.to[i+d]-m.from[i+d])*e;this.u.tPos.value.needsUpdate=true;if(t>=1)this.morph=null;this.shaped?.();this.dirty=true}
@@ -185,25 +186,25 @@ class Space{
  tick(now){if(!this.wrap.offsetParent){this.last=now;return}const dt=Math.min(50,now-(this.last??now));this.last=now;if(this.morph)this.step(now);if(this.spin&&!this.drag){this.goal.th+=dt*.00009;this.dirty=true}
   const k=CALM.matches?1:1-Math.exp(-dt*.011),a=this.cur,g=this.goal;let mv=0;for(const p of['th','ph','d']){const v=g[p]-a[p];a[p]+=v*k;mv+=Math.abs(v)}for(let i=0;i<3;i++){const v=g.t[i]-a.t[i];a.t[i]+=v*k;mv+=Math.abs(v)}if(mv>1e-5)this.dirty=true;
   const b=this.u.uBundle;if(Math.abs(this.bundle-b.value)>.002){b.value+=(this.bundle-b.value)*Math.min(1,dt*.008);this.dirty=true}if(this.dirty)this.render()}
- render(){this.dirty=false;const{th,ph,d,t}=this.cur,s=Math.sin(ph);this.cam.position.set(t[0]+d*s*Math.sin(th),t[1]+d*Math.cos(ph),t[2]+d*s*Math.cos(th));this.cam.lookAt(...t);this.cam.updateMatrixWorld();this.vp=new THREE.Matrix4().multiplyMatrices(this.cam.projectionMatrix,this.cam.matrixWorldInverse).elements;this.focal=this.H/2/Math.tan(FOV/2*Math.PI/180);
-  this.u.uFogNear.value=Math.max(.05,d-.7);this.u.uFogFar.value=d+2;this.before?.();this.r.setRenderTarget(this.rt);this.r.render(this.scene,this.cam);this.r.setRenderTarget(null);this.r.render(this.ps,this.pc);this.names()}
- project(p){const m=this.vp,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];if(w<.03)return null;return[((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w+1)/2*this.W,(1-(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w)/2*this.H,w]}
- px(n,w){return this.pos[n.i*4+3]*this.focal/w}
+ render(){this.dirty=false;const{th,ph,d,t}=this.cur,s=Math.sin(ph),D=d*FAR,cam=this.cam;cam.position.set(t[0]+D*s*Math.sin(th),t[1]+D*Math.cos(ph),t[2]+D*s*Math.cos(th));cam.near=this.pu.uNear.value=Math.max(1,D-6);cam.far=this.pu.uFar.value=D+6;cam.updateProjectionMatrix();this.back=this.pu.uBack.value=D-d;this.cam.lookAt(...t);this.cam.updateMatrixWorld();this.vp=new THREE.Matrix4().multiplyMatrices(this.cam.projectionMatrix,this.cam.matrixWorldInverse).elements;this.focal=this.H/2/Math.tan(FOV/2*Math.PI/180);
+  this.u.uFogNear.value=D-.7;this.u.uFogFar.value=D+2;this.before?.();this.r.setRenderTarget(this.rt);this.r.render(this.scene,this.cam);this.r.setRenderTarget(null);this.r.render(this.ps,this.pc);this.names()}
+ project(p){const m=this.vp,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];if(w<.03)return null;return[((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w+1)/2*this.W,(1-(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w)/2*this.H,w-this.back]}
+ px(n){return this.pos[n.i*4+3]*this.focal/this.cur.d}
  names(){const c=this.ctx,dpr=this.r.getPixelRatio();c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,this.W,this.H);if(this.morph)return;c.lineJoin='round';c.textBaseline='middle';const ink=css('--ink'),soft=css('--soft'),bg=css('--sky'),han=css('--han'),ui=css('--ui'),boxes=[];
   const put=(t,x,y,size,font,color,alpha,align,force)=>{c.font=font;const w=c.measureText(t).width,x0=align==='c'?x-w/2:align==='r'?x-w:x,b=[x0-2,y-size*.62,x0+w+2,y+size*.62];if(b[2]<0||b[0]>this.W||b[3]<0||b[1]>this.H)return null;if(!force&&boxes.some(p=>b[2]>p[0]&&b[0]<p[2]&&b[3]>p[1]&&b[1]<p[3]))return false;boxes.push(b);c.globalAlpha=alpha;c.lineWidth=3.5;c.strokeStyle=bg;c.strokeText(t,x0,y);c.fillStyle=color;c.fillText(t,x0,y);c.globalAlpha=1;return true};
-  this.hidden=0;const list=[];this.list.forEach(n=>{const s=this.pos[n.i*4+3]?this.project(this.at(n)):null;n.s=s;if(!s)return;n.q=this.px(n,s[2]);if(this.lit.has(n)||n===this.over)list.push(n)});
+  this.hidden=0;const list=[];this.list.forEach(n=>{const s=this.pos[n.i*4+3]?this.project(this.at(n)):null;n.s=s;if(!s)return;n.q=this.px(n);if(this.lit.has(n)||n===this.over)list.push(n)});
   // 앞의 별에 가려진 별의 이름은 적지 않고, 이름을 다른 별 위에 얹지도 않는다(다른 별의 이름으로 읽히지 않게)
   const bigs=list.filter(n=>n.q>7),veiled=(n,x,y)=>bigs.some(b=>b!==n&&b.s[2]<n.s[2]&&Math.hypot(b.s[0]-x,b.s[1]-y)<b.q);
   const hot=n=>n===this.picked||n===this.over,rank=n=>(hot(n)?1e6:0)+(this.path.has(n)?5e3:0)+n.q;
-  list.sort((a,b)=>rank(b)-rank(a)).forEach(n=>{const h=hot(n),f=Math.max(0,Math.min(1,1-(n.s[2]-this.cur.d+.75)/2)),size=Math.max(h?15:0,Math.min(25,9.5+n.q*.62+1.5*f)),font=`${h?700:500} ${size.toFixed(1)}px ${han}`,al=h?1:.32+.68*f,y=n.s[1]+n.q+size*.62+1;
+  list.sort((a,b)=>rank(b)-rank(a)).forEach(n=>{const h=hot(n),f=Math.max(0,Math.min(1,1-(n.s[2]-this.cur.d+.75)/2)),size=Math.max(h?15:0,Math.min(25,10.5+n.q*.62)),font=`${h?700:500} ${size.toFixed(1)}px ${han}`,al=h?1:.32+.68*f,y=n.s[1]+n.q+size*.62+1;
    if(!h&&veiled(n,n.s[0],n.s[1])){this.hidden++;return}
    const gap=n.q+3,half=size*n.t.length*.5;let ok=false;for(const[x,yy,a,mx]of[[n.s[0],y,'c',0],[n.s[0]+gap,n.s[1],'l',half],[n.s[0]-gap,n.s[1],'r',-half],[n.s[0],2*n.s[1]-y,'c',0]]){if(!h&&veiled(n,x+mx,yy))continue;ok=put(n.t,x,yy,size,font,ink,al,a,h);if(ok!==false)break}if(ok===false)this.hidden++});
   this.extra?.(put,soft,ui);this.told?.()}
  hit(x,y){let best=null,bd=1e9;this.list.forEach(n=>{if(!n.s)return;const d=Math.hypot(n.s[0]-x,n.s[1]-y);if(d>Math.max(n.q,6)+1)return;const score=n.s[2]+(d>n.q?.6:0)+(this.lit.has(n)?0:2);if(score<bd){bd=score;best=n}});return best}
  frame(list,pad){const p=list.map(n=>this.target(n)),c=[0,1,2].map(k=>(Math.min(...p.map(v=>v[k]))+Math.max(...p.map(v=>v[k])))/2),R=Math.max(.16,...p.map(v=>Math.hypot(v[0]-c[0],v[1]-c[1],v[2]-c[2]))),half=Math.atan(Math.tan(FOV/2*Math.PI/180)*Math.min(1,this.W/this.H));this.goal.t=c;this.goal.d=R/Math.sin(half)*pad;this.dirty=true}
  // 잘리지 않는 거리를 실제 투영으로 찾는다. round면 어느 쪽에서 보아도 잘리지 않는다
- reach(list,round){const ph=this.goal.ph,c=this.goal.t,T=Math.tan(FOV/2*Math.PI/180),A=this.W/this.H,my=1-64/this.H,mx=1-60/this.W;let d=.3;for(let k=0;k<(round?12:1);k++){const th=this.goal.th+k*Math.PI/6,f=[Math.sin(ph)*Math.sin(th),Math.cos(ph),Math.sin(ph)*Math.cos(th)],r=[Math.cos(th),0,-Math.sin(th)],u=[-Math.cos(ph)*Math.sin(th),Math.sin(ph),-Math.cos(ph)*Math.cos(th)],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-   list.forEach(n=>{const q=this.target(n).map((v,i)=>v-c[i]),z=dot(q,f);d=Math.max(d,z+(Math.abs(dot(q,u))+n.r*2.2)/(T*my),z+(Math.abs(dot(q,r))+n.r*2)/(T*A*mx))})}this.goal.d=d;this.dirty=true}
+ reach(list,round){const ph=this.goal.ph,c=this.goal.t,T=Math.tan(FOV/2*Math.PI/180),A=this.W/this.H,my=1-64/this.H,mx=1-60/this.W;let d=.3;for(let k=0;k<(round?12:1);k++){const th=this.goal.th+k*Math.PI/6,r=[Math.cos(th),0,-Math.sin(th)],u=[-Math.cos(ph)*Math.sin(th),Math.sin(ph),-Math.cos(ph)*Math.cos(th)],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+   list.forEach(n=>{const q=this.target(n).map((v,i)=>v-c[i]);d=Math.max(d,(Math.abs(dot(q,u))+n.r*2.2)/(T*my),(Math.abs(dot(q,r))+n.r*2)/(T*A*mx))})}this.goal.d=d;this.dirty=true}
  zoom(f){this.goal.d=Math.max(.2,Math.min(12,this.goal.d*f));this.dirty=true}
  bind(){const cv=this.cv,pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};cv.oncontextmenu=e=>e.preventDefault();
   cv.onpointerdown=e=>{this.turn(false);this.drag={p:pos(e),m:0,pan:e.shiftKey||e.button===2,th:this.goal.th,ph:this.goal.ph,t:[...this.goal.t]};cv.setPointerCapture(e.pointerId)};
@@ -219,7 +220,7 @@ const gapsTo=(A,B)=>A.map(a=>Math.min(...B.map(b=>Math.max(0,b[1]-a[2],a[1]-b[2]
 // 함께 나온 구간에서, 두 말의 출현마다 가장 가까운 상대까지 사이에 놓인 글자 수를 잰다. 두 말 쪽의 평균을 같은 무게로 합친다
 pairs.forEach(p=>{const ga=[],gb=[];p.gap=p.seg.map(i=>{const A=S[i].x.filter(x=>x[0]===p.a),B=S[i].x.filter(x=>x[0]===p.b),a=gapsTo(A,B);ga.push(...a);gb.push(...gapsTo(B,A));return Math.min(...a)});
  const near=l=>mean(l.map(d=>2**(-d/HALF)));p.npmi=p.w;p.close=(near(ga)+near(gb))/2;p.d=middle([...ga,...gb])});
-const FMAX=Math.max(...C.map(c=>c.f)),SHELL=1.7,GOLD=Math.PI*(3-Math.sqrt(5));
+const FMAX=Math.max(...C.map(c=>c.f)),SHELL=1.7,DOT=.0078,GOLD=Math.PI*(3-Math.sqrt(5));
 // 줄기: 나보다 자주 나오는 말 가운데 가장 강하게 이어진 말에 매단다. 세 번 이상 함께 나온 말을 먼저 보고, 없으면 두 번, 한 번
 const above=(j,i)=>C[j].f>C[i].f||C[j].f===C[i].f&&j<i;
 let up=[],PULL=1;
@@ -228,7 +229,8 @@ const stemOf=i=>{const l=[i];while(up[l.at(-1)])l.push(up[l.at(-1)].j);return l}
 // 이어진 힘: 세 번 이상 함께 나온 말들과의 강도를 모두 더한 값
 const total=i=>near[i].reduce((a,[,p])=>a+(p.n>=3&&p.w>0?p.w:0),0);
 const shellOf=f=>SHELL*(1-Math.log(f)/Math.log(FMAX))**.7;
-const words=C.map((c,i)=>({i,o:c,t:c.h,r:.011+.0056*Math.sqrt(c.f),R:shellOf(c.f),home:null,ego:[0,0,0]}));
+// 크기: 별의 넓이가 빈도에 비례한다(반지름은 빈도의 제곱근). 더하는 값이나 최솟값을 두지 않는다
+const words=C.map((c,i)=>({i,o:c,t:c.h,r:DOT*Math.sqrt(c.f),R:shellOf(c.f),home:null,ego:[0,0,0]}));
 const sphere=(k,n)=>{const y=1-2*(k+.5)/n,r=Math.sqrt(1-y*y),t=k*GOLD;return[Math.cos(t)*r,y,Math.sin(t)*r]};
 const onShell=(p,R)=>{const l=Math.hypot(...p)||1;return p.map(v=>v/l*R)};
 // 자리: 중심에서의 거리는 빈도가 정하고(자주 나올수록 가운데), 방향은 강하게 이어진 말끼리 끌어당겨 정한다
@@ -253,7 +255,8 @@ function around(i,list){words[i].ego=[0,0,0];const l=list.map(p=>[words[p.a===i?
 
 /* 개념어 성좌: 논의 나무와 관계망을 합친 화면. 크기·거리 = 빈도, 색·선·방향 = 연결 강도 */
 let picked=null,ego=false,links=[],shown=new Set(),sky=null;
-const RINGS=[1,5,20,80],ramp=()=>['--c0','--c1','--c2'].map(vec),tone=(v,r)=>{const t=Math.sqrt(v/PULL)*2,k=Math.min(1,Math.floor(t));return r[k].map((a,i)=>a+(r[k+1][i]-a)*(t-k))};
+const RINGS=[1,5,20,80],THICK=6, // 강도 1인 선의 굵기(px). 줄기와 연결이 같은 자를 쓴다
+ ramp=()=>['--c0','--c1','--c2'].map(vec),tone=(v,r)=>{const t=Math.sqrt(v/PULL)*2,k=Math.min(1,Math.floor(t));return r[k].map((a,i)=>a+(r[k+1][i]-a)*(t-k))};
 // 연결선은 나무를 따라 묶는다: 두 말의 위의 말 쪽으로 휜다. 줄기와 겹치거나 같은 말에 매달린 말끼리의 연결은 곧게 둔다
 const bends=({a,b})=>{const x=up[a]?.j,y=up[b]?.j;return ego||x===b||y===a||x===y?[a,b]:[x??a,y??b]};
 class Sky extends Space{
@@ -263,13 +266,18 @@ class Sky extends Space{
  tip(n){const c=n.o,u=up[n.i];return`<b>${named(c)}</b><br>빈도 ${c.f}, 이어진 힘 ${c.pull.toFixed(1)}`+(u?`<br>위의 말 ${named(C[u.j])} (강도 ${u.p.w.toFixed(2)}, 함께 ${u.p.n}곳, 보통 ${far(u.p)})`:'')}
  refresh(){const stem=picked===null||ego?[]:stemOf(picked),lit=this.lit=new Set(),r=ramp();this.picked=picked===null?null:words[picked];this.path=new Set(stem.map(i=>words[i]));this.u.uPick.value=picked===null?-1:picked;
   if(picked===null)shown.forEach(i=>lit.add(words[i]));else{lit.add(words[picked]);this.path.forEach(n=>lit.add(n));links.forEach(p=>{lit.add(words[p.a]);lit.add(words[p.b])})}
-  words.forEach(n=>{const on=lit.has(n);this.paint(n,shown.has(n.i)?n.r*(on?1:.55):0,tone(n.o.pull,r),on)});
+  words.forEach(n=>{const on=lit.has(n);this.paint(n,shown.has(n.i)?n.r:0,tone(n.o.pull,r),on)});
   const rows=[],linked=new Set(links.map(p=>pkey(p.a,p.b)));
-  if($('#ton').checked&&!ego)up.forEach((u,i)=>{if(!u||!shown.has(i)||!shown.has(u.j))return;const hot=stem.includes(i);if(!hot&&linked.has(pkey(i,u.j)))return;const w=u.p.w,sure=Math.min(3,u.p.n)/3;rows.push([hot?3:0,[u.j,i,u.j,i],[0,hot?1.2+2.6*w*w:.9+2.2*w*w*sure,hot?.95:picked!==null?.05:.24+.5*w*sure,hot?1:0]])});
-  links.forEach(p=>{const w=p.w,hot=picked!==null;rows.push([hot?2:1,[p.a,p.b,...bends(p)],[1,.6+4.6*w*w,hot?.4+.55*w:.16+.8*w*w,hot?1:0]])});
+  if($('#ton').checked&&!ego)up.forEach((u,i)=>{if(!u||!shown.has(i)||!shown.has(u.j))return;const hot=stem.includes(i);if(!hot&&linked.has(pkey(i,u.j)))return;rows.push([hot?3:0,[u.j,i,u.j,i],[0,THICK*u.p.w,hot?.95:picked!==null?.06:u.p.n>=3?.7:.35,hot?1:0]])});
+  links.forEach(p=>{const hot=picked!==null;rows.push([hot?2:1,[p.a,p.b,...bends(p)],[1,THICK*p.w,hot?.9:.8,hot?1:0]])});
   this.setLines(rows);this.theme();this.rings.material.color.setRGB(...vec('--soft'));this.rings.material.opacity=.32}
  before(){this.rings.visible=$('#rings').checked&&!ego&&!this.morph}
- extra(put,soft,ui){if(!this.rings.visible)return;const th=this.cur.th;RINGS.forEach(f=>{const R=shellOf(f);for(const d of[-1,1]){const s=this.project([Math.cos(th)*R*d,0,-Math.sin(th)*R*d]);if(s)put(`${f}회`,s[0]+d*5,s[1],12,`600 12px ${ui}`,soft,1,d<0?'r':'l')}})}
+ extra(put,soft,ui){this.scale(put,soft,ui);if(!this.rings.visible)return;const th=this.cur.th;RINGS.forEach(f=>{const R=shellOf(f);for(const d of[-1,1]){const s=this.project([Math.cos(th)*R*d,0,-Math.sin(th)*R*d]);if(s)put(`${f}회`,s[0]+d*5,s[1],12,`600 12px ${ui}`,soft,1,d<0?'r':'l')}})}
+ // 왼쪽 아래의 자: 지금 화면의 배율 그대로 그린 별의 크기와 선의 굵기
+ scale(put,soft,ui){const c=this.ctx,k=DOT*this.focal/this.cur.d,all=[1,10,50,FMAX],fs=all.filter(f=>k*Math.sqrt(f)<=30),big=k*Math.sqrt(fs.at(-1)??0),font=`600 12px ${ui}`,h=Math.max(12,big*2),y=this.H-46-h/2;let x=14;
+  const wide=fs.reduce((a,f)=>a+Math.max(30,k*Math.sqrt(f)*2+12),0);c.globalAlpha=.82;c.fillStyle=css('--sky');c.fillRect(6,y-h/2-8,Math.max(wide,5*38)+20,h+50);c.globalAlpha=1;
+  fs.forEach(f=>{const r=k*Math.sqrt(f),s=Math.max(30,r*2+12);c.beginPath();c.arc(x+s/2,y,r,0,7);c.fillStyle=css('--c1');c.fill();put(f+'회',x+s/2,y+h/2+9,12,font,soft,1,'c',true);x+=s});
+  [.2,.4,.6,.8,1].forEach((w,i)=>{const a=18+i*38;c.fillStyle=css('--star');c.fillRect(a,this.H-22-THICK*w/2,24,THICK*w);put(w.toFixed(1),a+12,this.H-10,12,font,soft,1,'c',true)})}
  told(){const t=this.hidden?`이름 ${this.hidden}개는 가려지거나 겹쳐서 감춤. 돌리거나 다가가면 나타남`:'';if($('#more').textContent!==t)$('#more').textContent=t}
  fit(){const list=words.filter(n=>shown.has(n.i));if(!list.length)return;this.goal.ph=1.2;this.goal.t=[0,0,0];this.reach(list,true)}
  // 고른 말이 앞으로 오게 돌아가 이어진 말이 모두 들어오게 한다
@@ -345,7 +353,7 @@ $('.heat').onpointermove=e=>{const t=e.target.closest('[data-u]');if(!t)return h
 ['sort','hmin','rows'].forEach(i=>$('#'+i).oninput=heat);
 
 /* 안내와 화면 전환 */
-const GUIDE={talk:`<h2>반론과 답변</h2><p>어느 말이 어느 말에 응하는지를 이었다. 점이 찍힌 쪽이 대상이다. 말을 누르면 처음 반론까지 거슬러 올라가는 줄기만 남는다.</p><p>한 반론에 답이 둘이면 갈래가 나뉜다. 어구 풀이나 설명을 겨눈 첫 반론에는 대상이 없다.</p><p class="soft">짝은 편자가 정한 초안이다. ‘가장 긴 이음’은 첫 말에서 끝 말까지 이어지는 말의 수이며, 앞 게송 단위에서 이어진 것도 센다.</p>`,tree:`<h2>개념어 성좌</h2><p>개념어 410개를 등장 빈도와 연결 강도로 놓은 3차원 나무이다. 과목과 게송의 구분은 쓰지 않았다.</p><h3>빈도</h3><ul><li>별이 클수록 자주 나온다.</li><li>자주 나올수록 가운데에 놓인다. 고리는 1회, 5회, 20회, 80회의 거리이다.</li></ul><h3>연결 강도</h3><ul><li>줄기: 개념어마다 자기보다 자주 나오는 말 가운데 가장 강하게 이어진 말에 매달린다. 뿌리는 가장 자주 나오는 眼이다.</li><li>금빛 곡선: 강도 0.4 이상으로 이어진 말이다. 굵을수록 강하며, 문턱값은 위의 막대로 바꾼다.</li><li>방향: 강하게 이어진 말끼리 같은 쪽에 모인다.</li><li>색: 이어진 힘, 곧 세 번 이상 함께 나온 말들과의 강도를 모두 더한 값이다. 위의 눈금을 따른다.</li></ul><p>강도는 두 값을 곱한 것이다.</p><ul><li>함께 나오는 정도: 우연히 만날 정도를 뺀 값(NPMI)이다. 1이면 늘 함께 나오고 0이면 우연과 같다.</li><li>본문에서의 가까움: 바로 붙어 있으면 1이고, 사이에 20자가 놓일 때마다 반으로 준다.</li></ul><p>‘본문 거리 반영’을 끄면 함께 나오는 정도만으로 다시 놓인다.</p><h3>조작</h3><p>별을 누르면 강한 연결 20개와 뿌리까지의 줄기가 남는다. ‘이 말을 가운데로’를 누르면 그 말을 중심으로 강할수록 가깝게 다시 놓인다. 금빛 선을 누르면 함께 나온 단락이 열리고, 빈 곳을 누르면 처음으로 돌아간다.</p><p>끌면 돌아가고, 바퀴를 굴리면 다가간다. Shift를 누르고 끌면 옮겨진다.</p><p class="soft">한두 번만 함께 나온 말의 줄기는 근거가 약하므로 옅게 그린다.</p>`,
+const GUIDE={talk:`<h2>반론과 답변</h2><p>어느 말이 어느 말에 응하는지를 이었다. 점이 찍힌 쪽이 대상이다. 말을 누르면 처음 반론까지 거슬러 올라가는 줄기만 남는다.</p><p>한 반론에 답이 둘이면 갈래가 나뉜다. 어구 풀이나 설명을 겨눈 첫 반론에는 대상이 없다.</p><p class="soft">짝은 편자가 정한 초안이다. ‘가장 긴 이음’은 첫 말에서 끝 말까지 이어지는 말의 수이며, 앞 게송 단위에서 이어진 것도 센다.</p>`,tree:`<h2>개념어 성좌</h2><p>개념어 ${C.length}개를 등장 빈도와 연결 강도로 놓은 3차원 나무이다. 과목과 게송의 구분은 쓰지 않았다.</p><h3>빈도</h3><ul><li>별의 넓이가 빈도에 비례한다. 네 배 자주 나오면 지름이 두 배이다. 앞에 있든 뒤에 있든 같은 빈도는 같은 크기이다.</li><li>자주 나올수록 가운데에 놓인다. 고리는 1회, 5회, 20회, 80회의 거리이다.</li></ul><h3>연결 강도</h3><ul><li>줄기: 개념어마다 자기보다 자주 나오는 말 가운데 가장 강하게 이어진 말에 매달린다. 뿌리는 가장 자주 나오는 ${esc(C[0].h)}이다.</li><li>금빛 곡선: 강도 0.4 이상으로 이어진 말이다. 문턱값은 위의 막대로 바꾼다.</li><li>선의 굵기: 줄기와 금빛 선 모두 강도에 정비례한다. 왼쪽 아래의 자로 크기와 굵기를 읽는다.</li><li>방향: 강하게 이어진 말끼리 같은 쪽에 모인다.</li><li>색: 이어진 힘, 곧 세 번 이상 함께 나온 말들과의 강도를 모두 더한 값이다. 위의 눈금을 따른다.</li></ul><p>강도는 두 값을 곱한 것이다.</p><ul><li>함께 나오는 정도: 우연히 만날 정도를 뺀 값(NPMI)이다. 1이면 늘 함께 나오고 0이면 우연과 같다.</li><li>본문에서의 가까움: 바로 붙어 있으면 1이고, 사이에 20자가 놓일 때마다 반으로 준다.</li></ul><p>‘본문 거리 반영’을 끄면 함께 나오는 정도만으로 다시 놓인다.</p><h3>조작</h3><p>별을 누르면 강한 연결 20개와 뿌리까지의 줄기가 남는다. ‘이 말을 가운데로’를 누르면 그 말을 중심으로 강할수록 가깝게 다시 놓인다. 금빛 선을 누르면 함께 나온 단락이 열리고, 빈 곳을 누르면 처음으로 돌아간다.</p><p>끌면 돌아가고, 바퀴를 굴리면 다가간다. Shift를 누르고 끌면 옮겨진다.</p><p class="soft">한두 번만 함께 나온 말의 줄기는 옅게 그린다. 드문 말끼리 붙어 나오면 한 번만으로도 강도가 1에 가까워 굵게 보이지만 근거는 약하다.</p>`,
 heat:`<h2>빈도와 강도</h2><p>줄은 개념어, 칸은 게송 단위이다. 칸의 색은 그곳에 나온 횟수이다(위의 눈금 참조).</p><p>강도는 하나로 합치지 않고 넷으로 나누어 보인다.</p><ul><li>빈도: 나온 횟수</li><li>분포: 나온 게송 단위의 수</li><li>풀이: 뜻을 푼 곳의 수</li><li>논쟁: 전체 출현 가운데 논쟁 단락에 나온 비율</li></ul><p>개념어를 누르면 자세한 내용이 나온다.</p>`};
 function guide(v){info.innerHTML=GUIDE[v]+(v==='talk'?talkTable():'')}
 let made={};function show(v,u,id){hint('');$$('.view').forEach(s=>s.hidden=s.id!==v);$$('[role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));guide(v);if(v==='tree'){if(sky)sky.dirty=true;if(picked!==null)aboutConcept(picked)}else if(v==='talk')talk(u||debate||[...talks.keys()][0],id);else if(!made.heat){heat();made.heat=1}}
