@@ -58,8 +58,8 @@ aside th{color:var(--soft);font-size:12.5px;border:0}aside td:first-child,aside 
 <div class="tools"><label>최소 빈도 <input type="range" id="fmin" min="1" max="30" value="1"><output></output></label>
 <label>연결 강도 <input type="range" id="wmin" min="0.1" max="0.95" step="0.05" value="0.4"><output></output></label>
 <label>함께 나온 횟수 <input type="range" id="nmin" min="2" max="15" value="3"><output></output></label>
-<label><input type="checkbox" id="gap" checked>본문 거리 반영</label><label><input type="checkbox" id="ton" checked>나무 줄기</label><label><input type="checkbox" id="lon" checked>개념어 연결</label><label><input type="checkbox" id="nmon" checked>인명·학파·문헌명</label><label><input type="checkbox" id="rings" checked>빈도 고리</label></div>
-<div class="legend"><span>별: 개념어(넓이 = 빈도, 가운데일수록 자주 나옴)</span><span>이어진 힘 약함 <i id="bar"></i> 강함</span><span><svg viewBox="0 0 14 14"><path d="M0 7H14" stroke="var(--soft)" stroke-width="1.5"/></svg>나무 줄기</span><span><svg viewBox="0 0 14 14"><path d="M0 9Q7 2 14 9" fill="none" stroke="var(--star)" stroke-width="3"/></svg>개념어 연결(굵기 = 강도)</span><span><svg viewBox="-7 -7 14 14"><circle r="3" fill="var(--per)"/><circle r="5.6" fill="none" stroke="var(--per)" stroke-width="1.4"/></svg>인명</span><span><svg viewBox="-7 -7 14 14"><circle r="2.4" fill="var(--org)"/><circle r="4.2" fill="none" stroke="var(--org)" stroke-width="1.1"/><circle r="6.2" fill="none" stroke="var(--org)" stroke-width="1.1"/></svg>학파</span><span><svg viewBox="-7 -7 14 14"><circle r="3" fill="var(--wk)"/><circle r="5.6" fill="none" stroke="var(--wk)" stroke-width="1.4"/></svg>문헌명</span><span id="lcount"></span><span id="more"></span></div>
+<label><input type="checkbox" id="gap" checked>본문 거리 반영</label><label><input type="checkbox" id="ton" checked>나무 줄기</label><label><input type="checkbox" id="lon" checked>개념어 연결</label><label><input type="checkbox" id="nmon" checked>인명·학파·문헌명</label></div>
+<div class="legend"><span>별: 개념어(넓이 = 빈도)</span><span>가까움: 강하게 이어진 말끼리 서로 끌어당김</span><span>이어진 힘 약함 <i id="bar"></i> 강함</span><span><svg viewBox="0 0 14 14"><path d="M0 7H14" stroke="var(--soft)" stroke-width="1.5"/></svg>나무 줄기</span><span><svg viewBox="0 0 14 14"><path d="M0 9Q7 2 14 9" fill="none" stroke="var(--star)" stroke-width="3"/></svg>개념어 연결(굵기 = 강도)</span><span><svg viewBox="-7 -7 14 14"><circle r="3" fill="var(--per)"/><circle r="5.6" fill="none" stroke="var(--per)" stroke-width="1.4"/></svg>인명</span><span><svg viewBox="-7 -7 14 14"><circle r="2.4" fill="var(--org)"/><circle r="4.2" fill="none" stroke="var(--org)" stroke-width="1.1"/><circle r="6.2" fill="none" stroke="var(--org)" stroke-width="1.1"/></svg>학파</span><span><svg viewBox="-7 -7 14 14"><circle r="3" fill="var(--wk)"/><circle r="5.6" fill="none" stroke="var(--wk)" stroke-width="1.4"/></svg>문헌명</span><span id="lcount"></span><span id="more"></span></div>
 <div class="stage"><div id="sky" class="space"></div><div class="float"><button id="ego" aria-pressed="false" hidden>이 말을 가운데로</button><button id="bend" aria-pressed="false">선 묶기</button><button id="spin" aria-pressed="false">자동 회전</button><button id="fit">전체 보기</button><button data-zoom="1.25" aria-label="크게">＋</button><button data-zoom="0.8" aria-label="작게">－</button><button id="aslist" aria-pressed="false">목록</button></div>
 <div class="scroll" id="list" hidden></div></div></section>
 <section class="view" id="grow" aria-label="서술 구조" hidden>
@@ -182,7 +182,7 @@ float dist(vec2 uv){float z=texture(tDepth,uv).r*2.-1.;return max(.2,2.*uNear*uF
 void main(){vec3 c=texture(tScene,vUv).rgb;if(texture(tDepth,vUv).r<.99999){float d=log2(dist(vUv)),s=0.;for(int i=0;i<8;i++){float a=float(i)*.7854;s+=min(max(0.,d-log2(dist(vUv+vec2(cos(a),sin(a))*uPx))),.12);}c*=exp(-s*uEdl);}outColor=vec4(c,1.);}`;
 
 const glass={transparent:true,depthWrite:false};
-/* 이어받는 쪽이 채울 것: target(n) 자리, refresh() 색·크기·선, fit() 맞춤, tip(n) 귀띔, chosen(n,x,y) 눌림. 있으면 쓰는 것: shaped(), before(), extra(put), told(), lineTip(x,y) */
+/* 이어받는 쪽이 채울 것: target(n) 자리, refresh() 색·크기·선, fit() 맞춤, tip(n) 귀띔, chosen(n,x,y) 눌림. 있으면 쓰는 것: grip(n)·haul(잡은 것,dx,dy) 별 끌기, shaped(), before(), extra(put), told(), lineTip(x,y) */
 class Space{
  constructor(wrap,list,btn,label){Object.assign(this,{wrap,list,btn,lit:null,path:new Set(),picked:null,over:null,hidden:0,bundle:0,dirty:true,spin:!CALM.matches});
   this.cur={th:.5,ph:1.2,d:5,t:[0,0,0]};this.goal={th:.5,ph:1.2,d:3.6,t:[0,0,0]};
@@ -235,8 +235,8 @@ class Space{
    list.forEach(n=>{const q=this.target(n).map((v,i)=>v-c[i]);d=Math.max(d,(Math.abs(dot(q,u))+n.r*2.2)/(T*my),(Math.abs(dot(q,r))+n.r*2)/(T*A*mx))})}this.goal.d=d;this.dirty=true}
  zoom(f){this.goal.d=Math.max(.2,Math.min(12,this.goal.d*f));this.dirty=true}
  bind(){const cv=this.cv,pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};cv.oncontextmenu=e=>e.preventDefault();
-  cv.onpointerdown=e=>{this.turn(false);this.drag={p:pos(e),m:0,pan:e.shiftKey||e.button===2,th:this.goal.th,ph:this.goal.ph,t:[...this.goal.t]};cv.setPointerCapture(e.pointerId)};
-  cv.onpointermove=e=>{const[x,y]=pos(e),g=this.drag;if(!g){const n=this.hit(x,y),l=n?this.tip(n):this.lineTip?.(x,y);if(n!==this.over){this.over=n;this.u.uHover.value=n?n.i:-1;this.dirty=true}cv.style.cursor=l?'pointer':'grab';hint(l||'',e.clientX,e.clientY);return}const dx=x-g.p[0],dy=y-g.p[1];g.m=Math.max(g.m,Math.abs(dx)+Math.abs(dy));if(g.m<=3)return;hint('');
+  cv.onpointerdown=e=>{this.turn(false);this.drag={p:pos(e),m:0,pan:e.shiftKey||e.button===2,star:e.shiftKey||e.button===2?null:this.grip?.(this.hit(...pos(e)))??null,th:this.goal.th,ph:this.goal.ph,t:[...this.goal.t]};cv.setPointerCapture(e.pointerId)};
+  cv.onpointermove=e=>{const[x,y]=pos(e),g=this.drag;if(!g){const n=this.hit(x,y),l=n?this.tip(n):this.lineTip?.(x,y);if(n!==this.over){this.over=n;this.u.uHover.value=n?n.i:-1;this.dirty=true}cv.style.cursor=l?'pointer':'grab';hint(l||'',e.clientX,e.clientY);return}const dx=x-g.p[0],dy=y-g.p[1];g.m=Math.max(g.m,Math.abs(dx)+Math.abs(dy));if(g.m<=3)return;hint('');if(g.star){cv.style.cursor='grabbing';return this.haul(g,dx,dy)}
    if(g.pan){const k=this.cur.d/this.focal,m=this.cam.matrixWorld.elements;this.goal.t=g.t.map((v,i)=>v-m[i]*dx*k+m[4+i]*dy*k)}else{this.goal.th=g.th-dx*.006;this.goal.ph=Math.max(.06,Math.min(Math.PI-.06,g.ph-dy*.006))}this.dirty=true};
   cv.onpointerup=e=>{const g=this.drag;this.drag=null;if(g&&g.m<=3){const[x,y]=pos(e);this.chosen(this.hit(x,y),x,y)}};cv.onpointercancel=()=>this.drag=null;cv.onpointerleave=()=>{this.over=null;this.u.uHover.value=-1;hint('');this.dirty=true};
   cv.addEventListener('wheel',e=>{e.preventDefault();this.zoom(Math.exp(e.deltaY*.0012))},{passive:false});
@@ -248,7 +248,7 @@ const gapsTo=(A,B,ok=()=>true)=>A.map(a=>Math.min(...B.filter(b=>ok(a,b)).map(b=
 // 함께 나온 구간에서, 두 말의 출현마다 가장 가까운 상대까지 사이에 놓인 글자 수를 잰다. 두 말 쪽의 평균을 같은 무게로 합친다
 pairs.forEach(p=>{const ga=[],gb=[],ok=p.b<NC?undefined:apartSpans;p.gap=p.seg.map(i=>{const A=S[i].x.filter(x=>x[0]===p.a),B=S[i].x.filter(x=>x[0]===p.b),a=gapsTo(A,B,ok);ga.push(...a);gb.push(...gapsTo(B,A,ok));return Math.min(...a)});
  const near=l=>mean(l.map(d=>2**(-d/HALF)));p.npmi=p.w;p.close=(near(ga)+near(gb))/2;p.d=middle([...ga,...gb])});
-const FMAX=Math.max(...C.map(c=>c.f)),SHELL=1.7,DOT=.0078,GOLD=Math.PI*(3-Math.sqrt(5));
+const FMAX=Math.max(...C.map(c=>c.f)),STEPS=700,DOT=.0078,GOLD=Math.PI*(3-Math.sqrt(5));
 // 줄기: 나보다 자주 나오는 말 가운데 가장 강하게 이어진 말에 매단다. 세 번 이상 함께 나온 말을 먼저 보고, 없으면 두 번, 한 번
 const above=(j,i)=>C[j].f>C[i].f||C[j].f===C[i].f&&j<i;
 let up=[],PULL=1;
@@ -256,29 +256,39 @@ const hang=()=>C.map((c,i)=>{const l=near[i].filter(([j,p])=>j<NC&&p.w>0&&above(
 const stemOf=i=>{const l=[i];while(up[l.at(-1)])l.push(up[l.at(-1)].j);return l};
 // 이어진 힘: 세 번 이상 함께 나온 말들과의 강도를 모두 더한 값
 const total=i=>near[i].reduce((a,[j,p])=>a+(j<NC&&p.n>=3&&p.w>0?p.w:0),0);
-const shellOf=f=>SHELL*(1-Math.log(f)/Math.log(FMAX))**.7;
 // 크기: 별의 넓이가 빈도에 비례한다(반지름은 빈도의 제곱근). 더하는 값이나 최솟값을 두지 않는다
-const words=C.map((c,i)=>({i,o:c,t:c.h,r:DOT*Math.sqrt(c.f),R:shellOf(c.f),home:null,ego:[0,0,0],ring:c.kind==='org'?2:c.kind?1:0})),core=words.slice(0,NC);
+const words=C.map((c,i)=>({i,o:c,t:c.h,r:DOT*Math.sqrt(c.f),home:null,ego:[0,0,0],ring:c.kind==='org'?2:c.kind?1:0})),core=words.slice(0,NC);
 const sphere=(k,n)=>{const y=1-2*(k+.5)/n,r=Math.sqrt(1-y*y),t=k*GOLD;return[Math.cos(t)*r,y,Math.sin(t)*r]};
 const onShell=(p,R)=>{const l=Math.hypot(...p)||1;return p.map(v=>v/l*R)};
-// 자리: 중심에서의 거리는 빈도가 정하고(자주 나올수록 가운데), 방향은 강하게 이어진 말끼리 끌어당겨 정한다
+// 자리: 정해 둔 중심이 없다. 모든 별이 서로 밀고, 이어진 별끼리는 강할수록 세게 끌어당겨 상대적인 자리만으로 놓인다.
+// 이름(인명·학파·문헌명)은 개념어에 끌리고 밀리지만 개념어를 움직이지 않는다. 손으로 끌 때만 개념어도 따라온다
+const PUSH=.0005,NEARBY=30,GLIDE=.88,GRIP=.16,GAP=.03;
+// 셈은 숫자 배열로 한다. starAt 자리, push 힘, glideOf 빠르기(별마다 셋씩), heavy 무게, roomAt 겹치지 않을 반지름, tie 이어진 두 별과 세기
+const ALL=words.length,starAt=new Float64Array(ALL*3),push=new Float64Array(ALL*3),glideOf=new Float64Array(ALL*3),heavy=new Float64Array(ALL),roomAt=Float64Array.from(words,n=>n.r*(n.ring?1.7:1)+GAP/2);
+let tieA=new Int32Array(0),tieB=tieA,tieW=new Float64Array(0);
+const lift=()=>words.forEach(n=>n.home&&starAt.set(n.home,n.i*3)),land=()=>words.forEach(n=>{const k=n.i*3;n.home=[starAt[k],starAt[k+1],starAt[k+2]]});
+// 한 걸음. 앞 걸음의 빠르기를 GLIDE만큼 이어받아 부드럽게 움직이고 빨리 잠잠해진다.
+// first보다 앞의 별은 그대로 두고, held는 손에 잡힌 별이다. 가장 많이 움직인 거리를 돌려준다
+function sway(first,end,heat,held=-1){push.fill(0);
+ for(let i=0;i<end;i++){const a=i*3,ax=starAt[a],ay=starAt[a+1],az=starAt[a+2],ra=roomAt[i];let fx=0,fy=0,fz=0;for(let j=Math.max(i+1,first);j<end;j++){const b=j*3,x=ax-starAt[b],y=ay-starAt[b+1],z=az-starAt[b+2],q=x*x+y*y+z*z,need=ra+roomAt[j];let f=PUSH/((q+.004)*(1+q*NEARBY));if(q<need*need){const l=Math.sqrt(q)||1e-4;f+=.35*(need-l)/l}
+  if(j<NC||i>=NC||j===held){fx+=x*f;fy+=y*f;fz+=z*f}push[b]-=x*f;push[b+1]-=y*f;push[b+2]-=z*f}push[a]+=fx;push[a+1]+=fy;push[a+2]+=fz}
+ for(let t=0;t<tieW.length;t++){const i=tieA[t];if(i<first||i>=end)continue;const a=i*3,b=tieB[t]*3,w=tieW[t]*GRIP,back=i<NC||i===held;for(let k=0;k<3;k++){const d=(starAt[b+k]-starAt[a+k])*w;push[a+k]+=d;if(back)push[b+k]-=d}}
+ let most=0;for(let i=first;i<end;i++){const a=i*3;if(i===held){glideOf[a]=glideOf[a+1]=glideOf[a+2]=0;continue}let l=0;for(let k=a;k<a+3;k++){glideOf[k]=glideOf[k]*GLIDE+push[k]/heavy[i];l+=glideOf[k]**2}l=Math.sqrt(l);const m=l>heat?heat/l:1;for(let k=a;k<a+3;k++){glideOf[k]*=m;starAt[k]+=glideOf[k]}most=Math.max(most,l*m)}return most}
 function settle(){const kids=C.map(()=>[]),order=[];up.forEach((u,i)=>u&&i<NC&&kids[u.j].push(i));(function walk(l){l.forEach(i=>{order.push(i);walk(kids[i])})})(core.map(n=>n.i).filter(i=>!up[i]));
- order.forEach((i,k)=>{const u=up[i],s=sphere(k,order.length);words[i].home=onShell(u&&up[u.j]?words[u.j].home.map((v,d)=>v/(words[u.j].R||1)+s[d]*.6):s,words[i].R)});
- const ties=[];up.forEach((u,i)=>u&&i<NC&&ties.push([i,u.j,.35+.65*u.p.w]));pairs.forEach(p=>{if(p.b<NC&&p.n>=3&&p.w>=.2&&up[p.a]?.j!==p.b&&up[p.b]?.j!==p.a)ties.push([p.a,p.b,p.w*p.w*.6])});
- const P=core.map(n=>n.home),V=core.map(()=>[0,0,0]),T=240,n=P.length;
- for(let s=0;s<T;s++){const heat=.16*(1-s/T)+.004;V.forEach(v=>v.fill(0));
-  for(let i=0;i<n;i++){const a=P[i],va=V[i];for(let j=i+1;j<n;j++){const b=P[j],x=a[0]-b[0],y=a[1]-b[1],z=a[2]-b[2],f=.0011/(x*x+y*y+z*z+.004),vb=V[j];va[0]+=x*f;va[1]+=y*f;va[2]+=z*f;vb[0]-=x*f;vb[1]-=y*f;vb[2]-=z*f}}
-  ties.forEach(([i,j,w])=>{for(let k=0;k<3;k++){const d=(P[j][k]-P[i][k])*w*.16;V[i][k]+=d;V[j][k]-=d}});
-  for(let i=0;i<n;i++){const l=Math.hypot(...V[i])||1,m=Math.min(l,heat)/l,q=onShell(P[i].map((v,k)=>v+V[i][k]*m),words[i].R);P[i][0]=q[0];P[i][1]=q[1];P[i][2]=q[2]}}
- apart(core,'home',.03,70);words.slice(NC).forEach(seat)}
-// 이름의 자리: 개념어를 다 놓은 뒤, 함께 나오는 개념어들의 쪽에 놓고 겹치면 이름만 비킨다
-function seat(n,k){const dir=[0,0,0];near[n.i].forEach(([j,p])=>{if(j<NC&&p.w>0){const h=words[j].home,l=Math.hypot(...h)||1;h.forEach((v,d)=>dir[d]+=v/l*p.w*p.w)}});
- n.home=onShell(Math.hypot(...dir)>1e-6?dir:sphere(k,D.names.length),n.R);const placed=words.slice(0,n.i);
- for(let s=0;s<120;s++){let hit=false;for(const o of placed){const v=n.home.map((x,d)=>x-o.home[d]),l=Math.hypot(...v)||1e-4,need=n.r*1.7+o.r*(o.ring?1.7:1)+.03;if(l<need){hit=true;n.home=onShell(n.home.map((x,d)=>x+v[d]/l*(need-l)),n.R)}}if(!hit)break}}
+ order.forEach((i,k)=>{const u=up[i],s=sphere(k,order.length);words[i].home=s.map((v,d)=>(u?words[u.j].home[d]:0)+v*.35)});
+ const ties=[];up.forEach((u,i)=>u&&ties.push([i,u.j,.35+.65*u.p.w]));pairs.forEach(p=>{if(p.a>=NC||up[p.a]?.j===p.b||up[p.b]?.j===p.a||!(p.w>0))return;if(p.b>=NC)ties.push([p.b,p.a,p.w*p.w*.6]);else if(p.n>=3&&p.w>=.2)ties.push([p.a,p.b,p.w*p.w*.6])});
+ // 이어진 곳이 많은 별은 그만큼 무겁게 움직인다(떨림을 막는다. 멈추는 자리는 같다)
+ heavy.fill(1);ties.forEach(([i,j,w])=>{heavy[i]+=w*GRIP;if(i<NC)heavy[j]+=w*GRIP});tieA=Int32Array.from(ties,t=>t[0]);tieB=Int32Array.from(ties,t=>t[1]);tieW=Float64Array.from(ties,t=>t[2]);
+ glideOf.fill(0);core.forEach(n=>starAt.set(n.home,n.i*3));
+ for(let s=0;s<STEPS;s++)if(sway(0,NC,.16*(1-s/STEPS)**2+.004)<2e-4)break;
+ // 전체의 평균 자리를 원점으로 옮긴다. 화면을 돌리는 축일 뿐 별을 묶지 않는다
+ glideOf.fill(0);words.slice(NC).forEach(n=>n.home=[0,0,0]);core.forEach(n=>{const k=n.i*3;n.home=[starAt[k],starAt[k+1],starAt[k+2]]});const c=[0,1,2].map(k=>mean(core.map(n=>n.home[k])));core.forEach(n=>c.forEach((v,k)=>n.home[k]-=v));
+ words.slice(NC).forEach((n,k)=>{const at=[0,0,0];let sum=1e-6;ties.forEach(([i,j,w])=>{if(i!==n.i)return;sum+=w;words[j].home.forEach((v,d)=>at[d]+=v*w)});const s=sphere(k,D.names.length);n.home=at.map((v,d)=>v/sum+s[d]*.12)});lift();
+ for(let s=0;s<160;s++)if(sway(NC,ALL,.05)<2e-4)break;glideOf.fill(0);land()}
 // 거리를 넣거나 빼고 강도·줄기·자리를 다시 셈한다
 function weigh(byGap){pairs.forEach(p=>p.w=byGap&&p.npmi>0?p.npmi*p.close:p.npmi);up=hang();C.forEach((c,i)=>c.pull=total(i));PULL=Math.max(...core.map(n=>n.o.pull));settle()}
 weigh(true);
-// 겹친 별을 벌린다. 중심에서의 거리는 지킨다
+// 한 말을 가운데 둔 자리에서 겹친 별을 벌린다. 가운데에서의 거리는 지킨다
 function apart(list,key,gap,steps){for(let s=0;s<steps;s++)for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const a=list[i],b=list[j],p=a[key],q=b[key],x=q[0]-p[0],y=q[1]-p[1],z=q[2]-p[2],l=Math.hypot(x,y,z)||1e-4,need=a.r+b.r+gap;if(l<need){const f=(need-l)/l*.45,Ra=Math.hypot(...p),Rb=Math.hypot(...q);a[key]=onShell([p[0]-x*f,p[1]-y*f,p[2]-z*f],Ra);b[key]=onShell([q[0]+x*f,q[1]+y*f,q[2]+z*f],Rb)}}}
 // 가장 강하게 이어진 개념어 20개(두 번 이상 함께 나온 말 가운데)와, 두 번 이상 함께 나온 이름. 드문 이름은 한 번 함께 나온 말까지 본다
 const closest=i=>{const least=i<NC?2:Math.min(2,Math.max(...near[i].map(([,p])=>p.n))),l=ranked(i).filter(([,p])=>p.n>=least);return[...l.filter(([j])=>j<NC).slice(0,20),...l.filter(([j])=>j>=NC&&namesOn())].map(x=>x[1])};
@@ -286,15 +296,14 @@ const namesOn=()=>$('#nmon').checked,ranked=i=>near[i].filter(([,p])=>p.w>0).sor
 // 한 말을 가운데 둔 자리: 강할수록 가깝다
 function around(i,list){words[i].ego=[0,0,0];const l=list.map(p=>[words[p.a===i?p.b:p.a],p.w]);l.forEach(([n,w],k)=>n.ego=onShell(sphere(k*7%l.length,Math.max(2,l.length)),.3+.95*(1-w)));apart(l.map(x=>x[0]),'ego',.15,80)}
 
-/* 개념어 성좌: 논의 나무와 관계망을 합친 화면. 크기·거리 = 빈도, 색·선·방향 = 연결 강도 */
+/* 개념어 성좌: 논의 나무와 관계망을 합친 화면. 크기 = 빈도, 색·선·가까움 = 연결 강도 */
 let picked=null,ego=false,links=[],shown=new Set(),sky=null;
-const RINGS=[1,5,20,80],THICK=6, // 강도 1인 선의 굵기(px). 줄기와 연결이 같은 자를 쓴다
+const LIVE=360,THICK=6, // 강도 1인 선의 굵기(px). 줄기와 연결이 같은 자를 쓴다
  ramp=()=>['--c0','--c1','--c2'].map(vec),tone=(v,r)=>{const t=Math.sqrt(v/PULL)*2,k=Math.min(1,Math.floor(t));return r[k].map((a,i)=>a+(r[k+1][i]-a)*(t-k))};
 // 연결선은 나무를 따라 묶는다: 두 말의 위의 말 쪽으로 휜다. 줄기와 겹치거나 같은 말에 매달린 말끼리의 연결은 곧게 둔다
 const bends=({a,b})=>{const x=up[a]?.j,y=up[b]?.j;return ego||x===b||y===a||x===y?[a,b]:[x??a,y??b]};
 class Sky extends Space{
- constructor(){super($('#sky'),words,$('#spin'),'개념어 성좌 3차원 그림.');const pts=[];for(const f of RINGS)for(let i=0;i<128;i++)for(const j of[i,i+1]){const a=j/64*Math.PI,R=shellOf(f);pts.push(R*Math.cos(a),0,R*Math.sin(a))}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pts),3));this.rings=new THREE.LineSegments(g,new THREE.LineBasicMaterial({transparent:true,depthWrite:false}));this.rings.renderOrder=3;this.scene.add(this.rings);this.start()}
+ constructor(){super($('#sky'),words,$('#spin'),'개념어 성좌 3차원 그림.');this.live=0;this.haze=[-1.4,4];this.start()}
  target(n){return ego?n.ego:n.home}
  tip(n){const c=n.o,u=up[n.i];return`<b>${named(c)}</b><br>빈도 ${c.f}${c.kind?(c.forms.length>1?` (${c.forms.map(x=>esc(x[0])).join(', ')})`:''):`, 이어진 힘 ${c.pull.toFixed(1)}`}`+(u?`<br>위의 말 ${named(C[u.j])} (강도 ${u.p.w.toFixed(2)}, 함께 ${u.p.n}곳, 보통 ${far(u.p)})`:'')}
  refresh(){const stem=picked===null||ego?[]:stemOf(picked),lit=this.lit=new Set(),r=ramp(),own={per:vec('--per'),org:vec('--org'),wk:vec('--wk')};this.picked=picked===null?null:words[picked];this.path=new Set(stem.map(i=>words[i]));this.u.uPick.value=picked===null?-1:picked;
@@ -303,16 +312,19 @@ class Sky extends Space{
   const rows=[],linked=new Set(links.map(p=>pkey(p.a,p.b)));
   if($('#ton').checked&&!ego)up.forEach((u,i)=>{if(!u||!shown.has(i)||!shown.has(u.j))return;const hot=stem.includes(i);if(!hot&&linked.has(pkey(i,u.j)))return;rows.push([hot?3:0,[u.j,i,u.j,i],[0,THICK*u.p.w,hot?.95:picked!==null?.06:u.p.n>=3?.7:.35,hot?1:0]])});
   links.forEach(p=>{const hot=picked!==null;rows.push([hot?2:1,[p.a,p.b,...bends(p)],[1,THICK*p.w,hot?.9:.8,hot?1:0]])});
-  this.setLines(rows);this.theme();this.rings.material.color.setRGB(...vec('--soft'));this.rings.material.opacity=.32}
- before(){this.rings.visible=$('#rings').checked&&!ego&&!this.morph}
- extra(put,soft,ui){this.scale(put,soft,ui);if(!this.rings.visible)return;const th=this.cur.th;RINGS.forEach(f=>{const R=shellOf(f);for(const d of[-1,1]){const s=this.project([Math.cos(th)*R*d,0,-Math.sin(th)*R*d]);if(s)put(`${f}회`,s[0]+d*5,s[1],12,`600 12px ${ui}`,soft,1,d<0?'r':'l')}})}
+  this.setLines(rows);this.theme()}
+ extra(put,soft,ui){this.scale(put,soft,ui)}
+ // 별을 끌면 이어진 별이 따라오고 나머지도 서로 밀려 자리를 다시 잡는다. 놓은 뒤에도 잠잠해질 때까지 움직인다
+ grip(n){return ego||this.morph?null:n}
+ haul(g,dx,dy){const k=this.cur.d/this.focal,m=this.cam.matrixWorld.elements;g.from??=[...g.star.home];g.star.home=g.from.map((v,i)=>v+m[i]*dx*k-m[4+i]*dy*k);lift();this.live=LIVE}
+ tick(now){if(this.live&&!ego&&!this.morph&&this.wrap.offsetParent){const g=this.drag,held=g?.star&&g.m>3?g.star.i:-1;let most=0;for(let s=0;s<2;s++)most=sway(0,ALL,.03,held);land();words.forEach(n=>this.pos.set(n.home,n.i*4));this.u.tPos.value.needsUpdate=true;this.dirty=true;this.live=held>=0?LIVE:most<3e-4?0:this.live-1}super.tick(now)}
  // 왼쪽 아래의 자: 지금 화면의 배율 그대로 그린 별의 크기와 선의 굵기
  scale(put,soft,ui){const c=this.ctx,k=DOT*this.focal/this.cur.d,all=[1,10,50,FMAX],fs=all.filter(f=>k*Math.sqrt(f)<=30),big=k*Math.sqrt(fs.at(-1)??0),font=`600 12px ${ui}`,h=Math.max(12,big*2),y=this.H-46-h/2;let x=14;
   const wide=fs.reduce((a,f)=>a+Math.max(30,k*Math.sqrt(f)*2+12),0);c.globalAlpha=.82;c.fillStyle=css('--sky');c.fillRect(6,y-h/2-8,Math.max(wide,5*38)+20,h+50);c.globalAlpha=1;
   fs.forEach(f=>{const r=k*Math.sqrt(f),s=Math.max(30,r*2+12);c.beginPath();c.arc(x+s/2,y,r,0,7);c.fillStyle=css('--c1');c.fill();put(f+'회',x+s/2,y+h/2+9,12,font,soft,1,'c',true);x+=s});if(this.plain&&!$('#gtie').checked)return;
   [.2,.4,.6,.8,1].forEach((w,i)=>{const a=18+i*38;c.fillStyle=css('--star');c.fillRect(a,this.H-22-THICK*w/2,24,THICK*w);put(w.toFixed(1),a+12,this.H-10,12,font,soft,1,'c',true)})}
  told(){const t=this.hidden?`별 ${this.hidden}개는 가려지거나 겹쳐서 글자를 감춤. 돌리거나 다가가면 나타남`:'';if($('#more').textContent!==t)$('#more').textContent=t}
- fit(){const list=words.filter(n=>shown.has(n.i));if(!list.length)return;this.goal.ph=1.2;this.goal.t=[0,0,0];this.reach(list,true)}
+ fit(){const list=words.filter(n=>shown.has(n.i));if(!list.length)return;this.goal.ph=1.2;const at=list.map(n=>this.target(n));this.goal.t=ego?[0,0,0]:[0,1,2].map(k=>(Math.min(...at.map(p=>p[k]))+Math.max(...at.map(p=>p[k])))/2);this.reach(list,true)}
  // 고른 말이 앞으로 오게 돌아가 이어진 말이 모두 들어오게 한다
  face(i){const p=words[i].home,R=Math.hypot(...p);if(R>.05){const th=Math.atan2(p[0],p[2]),d=th-this.goal.th;this.goal.th+=d-Math.round(d/2/Math.PI)*2*Math.PI;this.goal.ph=Math.max(.35,Math.min(2.6,Math.acos(p[1]/R)))}const l=[...this.lit];this.frame(l,1);this.reach(l,false)}
  // 선 위의 점들(셰이더의 곡선과 같은 식)
@@ -327,7 +339,7 @@ function choose(){const f=+$('#fmin').value,n=+$('#nmin').value,w=+$('#wmin').va
  shown=new Set(C.filter(c=>c.f>=f&&(!c.kind||namesOn())).map(c=>c.i));
  if(picked===null)links=$('#lon').checked?[...pairs.values()].filter(p=>p.n>=n&&p.w>=w&&shown.has(p.a)&&shown.has(p.b)):[];
  else{links=closest(picked);if(ego){shown=new Set([picked]);around(picked,links)}else stemOf(picked).forEach(i=>shown.add(i));links.forEach(p=>{shown.add(p.a);shown.add(p.b)})}
- $('#lcount').textContent=picked===null?`개념어 ${[...shown].filter(i=>i<NC).length}개, 인명·학파·문헌명 ${[...shown].filter(i=>i>=NC).length}개, 연결 ${links.length}개`:`${C[picked].h}${C[picked].kind?'와(과) 함께 나온 말':'의 강한 연결'} ${links.length}개`;$('#nmin').disabled=$('#wmin').disabled=$('#lon').disabled=picked!==null;$('#fmin').disabled=ego;$('#ton').disabled=$('#rings').disabled=ego;
+ $('#lcount').textContent=picked===null?`개념어 ${[...shown].filter(i=>i<NC).length}개, 인명·학파·문헌명 ${[...shown].filter(i=>i>=NC).length}개, 연결 ${links.length}개`:`${C[picked].h}${C[picked].kind?'와(과) 함께 나온 말':'의 강한 연결'} ${links.length}개`;$('#nmin').disabled=$('#wmin').disabled=$('#lon').disabled=picked!==null;$('#fmin').disabled=ego;$('#ton').disabled=ego;
  $('#ego').hidden=picked===null;$('#ego').setAttribute('aria-pressed',ego)}
 const redraw=()=>{if(sky)sky.refresh();if(bough)bough.refresh();if(court)court.refresh()},setSpin=on=>{if(sky)sky.turn(on)};
 function update(move){choose();if(!sky)return;if(move)sky.place(false);redraw()}
@@ -335,7 +347,7 @@ function pick(i,center=ego){const was=ego;picked=i;ego=i!==null&&center;update(w
 function toStar(i,center=false){show('tree');asList(false);pick(i,center)}
 $('#ego').onclick=()=>pick(picked,!ego);
 ['fmin','nmin','wmin'].forEach(k=>$('#'+k).oninput=()=>{update(false);listing()});$('#gap').onchange=e=>{weigh(e.target.checked);$('#wmin').value=e.target.checked?.4:.6;update(true);listing();if(picked!==null){aboutConcept(picked);if(sky)ego?sky.fit():sky.face(picked)}else if(sky)sky.fit()};
-$('#lon').onchange=()=>update(false);$('#nmon').onchange=()=>{if(picked>=NC&&!namesOn())pick(null);else update(ego);listing()};$('#ton').onchange=redraw;$('#rings').onchange=()=>sky&&(sky.dirty=true);
+$('#lon').onchange=()=>update(false);$('#nmon').onchange=()=>{if(picked>=NC&&!namesOn())pick(null);else update(ego);listing()};$('#ton').onchange=redraw;
 $('#fit').onclick=()=>sky&&sky.fit();$('#spin').onclick=()=>sky&&setSpin(!sky.spin);$('#bend').onclick=e=>{if(!sky)return;const on=!sky.bundle;sky.bundle=on?BEND:0;e.target.setAttribute('aria-pressed',on);sky.dirty=true};
 $$('[data-zoom]').forEach(b=>b.onclick=()=>sky&&sky.zoom(1/b.dataset.zoom));
 function listing(){if($('#list').hidden)return;const f=+$('#fmin').value;$('#list').innerHTML=`<table><tr><th>개념어·이름</th><th>빈도</th><th>이어진 힘</th><th>위의 말</th><th>강도</th><th>함께</th><th>거리</th></tr>${C.filter(c=>c.f>=f&&(!c.kind||namesOn())).sort((a,b)=>b.f-a.f||b.pull-a.pull).map(c=>{const u=up[c.i];return`<tr><td>${cbtn(c.i)}</td><td>${c.f}</td><td>${c.kind?'':c.pull.toFixed(1)}</td><td>${u?cbtn(u.j):''}</td><td>${u?u.p.w.toFixed(2):''}</td><td>${u?u.p.n:''}</td><td>${u?far(u.p):''}</td></tr>`}).join('')}</table>`}
@@ -582,7 +594,7 @@ $('.heat').onpointermove=e=>{const t=e.target.closest('[data-u]');if(!t)return h
 $('#what').onchange=e=>{$('#hmin').value=e.target.value==='n'?1:5;heat()};
 
 /* 안내와 화면 전환 */
-const GUIDE={grow:`<h2>서술 구조</h2><p>阿毘達磨를 뿌리로, 계품이 다루는 순서대로 개념이 퍼져 나가는 나무이다. 첫 갈래는 有漏와 無漏이다. 옆에서 보면 나무, 위에서 보면 성좌가 된다.</p><h3>읽는 법</h3><ul><li>높이: 본문이 그 말을 다루는 순서이다. 왼쪽의 수는 게송 번호이다.</li><li>실선 줄기(뼈대): 본문이 직접 나누거나 열거하거나 풀이한 관계이다. 개념어 ${boneCount}개가 여기에 든다. 위에 달린 말이 많을수록 굵으며, 연결 강도가 아니다.</li><li>점선(잔가지): 그런 문장이 없는 개념어 ${NC-boneCount}개이다. 처음 나온 대목부터 보아, 이미 다룬 말 가운데 가장 강하게 이어진 말에 자동으로 달았다. 달 만한 말이 없으면 뿌리에 단다.</li><li>금빛 선: 道諦와 有為처럼 다른 가지로 건너가는 관계이다.</li><li>색: 有漏, 無漏, 有為 가운데 어느 가지에 달렸는지를 나타낸다.</li><li>별의 넓이: 개념어 성좌와 같은 자로 빈도를 나타낸다.</li><li>테를 두른 별: 인명, 학파(테 둘), 문헌명이다. 처음 나온 대목부터 보아, 이미 다룬 뼈대의 말 가운데 가장 강하게 이어진 말에 점선으로 단다. 여러 곳에 나오는 이름도 한 곳에만 달며, 누르면 나오는 곳이 모두 보인다. 줄기의 굵기에는 넣지 않는다.</li></ul><p>‘강한 연결’을 켜면 세 번 이상 함께 나오고 강도가 0.4 이상인 말끼리 회색 선으로 잇는다. 말을 고른 때에는 그 말과 강하게 이어진 말을 보인다.</p><h3>조작</h3><p>‘자라게 하기’를 누르면 1.1부터 1.48까지 차례로 자란다. 막대를 끌어 한 대목에 멈출 수도 있다. 별이나 줄기를 누르면 뿌리에서 오는 길과 근거 문장이 나온다. 빈 곳을 누르면 처음으로 돌아간다.</p><p class="soft">줄기는 서술의 순서와 갈래를 나타내며, 교리의 상하 관계가 아니다. 뼈대는 편자가 정한 것이다.</p>`,grow2:`<h2>서술 구조</h2><p>阿毘達磨를 뿌리로 개념이 퍼져 나가는 3차원 나무를 옆에서 본 측면도이다. 높이, 별의 넓이, 줄기는 3차원과 같고 앞뒤의 깊이만 뺐다.</p><h3>읽는 법</h3><ul><li>높이: 본문이 그 말을 다루는 순서이다. 아래에서 위로 올라가며, 왼쪽의 수와 가로줄이 게송 번호이다.</li><li>실선(뼈대): 본문이 직접 나누거나 열거하거나 풀이한 관계이다. 위에 달린 말이 많을수록 굵다.</li><li>점선: 잔가지와 이름이다. 가장 강하게 이어진 말에 자동으로 달았다.</li><li>금빛 선: 다른 가지로 건너가는 관계이다.</li><li>별의 넓이는 빈도, 색은 有漏·無漏·有為의 가지를 나타낸다.</li></ul><p>별이 가장 덜 겹치는 쪽에서 보았다. 그래도 겹치는 별은 높이를 지킨 채 옆으로만 조금 비켰고, 넓은 화면에서는 좌우를 벌렸으므로, 좌우의 거리에는 뜻이 없다.</p><h3>조작</h3><p>끌면 옮겨지고, 바퀴나 두 손가락으로 크게 하면 감추어진 글자가 나타난다. 별이나 줄기를 누르면 뿌리에서 오는 길과 근거 문장이 나오고, 빈 곳을 누르면 풀린다. ‘자라게 하기’와 막대도 3차원과 똑같이 쓴다.</p><p class="soft">줄기는 서술의 순서와 갈래를 나타내며, 교리의 상하 관계가 아니다. 뼈대는 편자가 정한 것이다.</p>`,talk:`<h2>반론과 답변</h2><p>어느 말이 어느 말에 응하는지를 이은 나무이다. 옆에서 보면 서술 구조, 위에서 보면 성좌가 된다.</p><h3>읽는 법</h3><ul><li>가운데 기둥: 논쟁이 있는 게송 단위 ${talks.size}개가 본문의 순서대로 놓인다.</li><li>가지: 첫 말이 기둥에서 뻗고, 그 말에 응한 말이 차례로 바깥에 달린다. 한 말에 답이 둘이면 갈래가 나뉜다.</li><li>높이: 말이 나오는 순서이다. 별의 넓이는 그 말의 글자 수이다.</li><li>색: 말하는 이이다. 줄기의 색은 대상에서 응하는 말로 옮겨 간다.</li><li>점선: 되물음과 매듭이다. 둘 이상에 응하면 나머지는 옅은 선으로 잇는다.</li></ul><p>별을 누르면 처음 반론까지 거슬러 올라가는 줄기와 그 말에 이어진 응답이 남는다. 기둥의 게송을 누르면 그 대목의 말이 모두 나온다. ‘글로 읽기’를 누르면 원문을 좌우로 맞대어 읽을 수 있다(왼쪽은 논적과 논파되는 설, 오른쪽은 논주).</p><p class="soft">짝은 편자가 정한 초안이다. 어구 풀이나 설명을 겨눈 첫 반론에는 대상이 없어 기둥에 바로 단다. ‘가장 긴 이음’은 첫 말에서 끝 말까지 이어지는 말의 수이며, 앞 게송 단위에서 이어진 것도 센다.</p>`,tree:`<h2>개념어 성좌</h2><p>개념어 ${NC}개를 등장 빈도와 연결 강도로 놓은 3차원 나무이다. 과목과 게송의 구분은 쓰지 않았다.</p><h3>빈도</h3><ul><li>별의 넓이가 빈도에 비례한다. 네 배 자주 나오면 지름이 두 배이다. 앞에 있든 뒤에 있든 같은 빈도는 같은 크기이다.</li><li>자주 나올수록 가운데에 놓인다. 고리는 1회, 5회, 20회, 80회의 거리이다.</li></ul><h3>연결 강도</h3><ul><li>줄기: 개념어마다 자기보다 자주 나오는 말 가운데 가장 강하게 이어진 말에 매달린다. 뿌리는 가장 자주 나오는 ${esc(C[0].h)}이다.</li><li>금빛 곡선: 강도 0.4 이상으로 이어진 말이다. 문턱값은 위의 막대로 바꾼다.</li><li>선의 굵기: 줄기와 금빛 선 모두 강도에 정비례한다. 왼쪽 아래의 자로 크기와 굵기를 읽는다.</li><li>방향: 강하게 이어진 말끼리 같은 쪽에 모인다.</li><li>색: 이어진 힘, 곧 세 번 이상 함께 나온 말들과의 강도를 모두 더한 값이다. 위의 눈금을 따른다.</li></ul><p>강도는 두 값을 곱한 것이다.</p><ul><li>함께 나오는 정도: 우연히 만날 정도를 뺀 값(NPMI)이다. 1이면 늘 함께 나오고 0이면 우연과 같다.</li><li>본문에서의 가까움: 바로 붙어 있으면 1이고, 사이에 20자가 놓일 때마다 반으로 준다.</li></ul><p>‘본문 거리 반영’을 끄면 함께 나오는 정도만으로 다시 놓인다.</p><h3>인명·학파·문헌명</h3><p>테를 두른 별은 인명 ${D.names.filter(c=>c.kind==='per').length}개, 학파 ${D.names.filter(c=>c.kind==='org').length}개, 문헌명 ${D.names.filter(c=>c.kind==='wk').length}개이다. 학파는 테가 둘이고 글자에 테두리가 있으며, 對法諸師처럼 논사의 무리를 부르는 말도 넣었다. 크기와 가운데에서의 거리는 개념어와 같은 자로 빈도를 나타낸다(테는 크기에 넣지 않는다). 같은 단락에 나오는 개념어 쪽에 놓고, 가장 강하게 이어진 개념어에 매단다.</p><p class="soft">이름은 개념어의 빈도, 강도, 줄기, 이어진 힘의 셈에 들어가지 않는다. 對法藏처럼 개념어이면서 문헌명인 말은 양쪽에 따로 두되, 같은 글자끼리는 함께 나온 것으로 치지 않는다.</p><h3>조작</h3><p>별을 누르면 강한 연결 20개와 뿌리까지의 줄기가 남는다. ‘이 말을 가운데로’를 누르면 그 말을 중심으로 강할수록 가깝게 다시 놓인다. 금빛 선을 누르면 함께 나온 단락이 열리고, 빈 곳을 누르면 처음으로 돌아간다.</p><p>끌면 돌아가고, 바퀴를 굴리면 다가간다. Shift를 누르고 끌면 옮겨진다.</p><p class="soft">한두 번만 함께 나온 말의 줄기는 옅게 그린다. 드문 말끼리 붙어 나오면 한 번만으로도 강도가 1에 가까워 굵게 보이지만 근거는 약하다.</p>`,
+const GUIDE={grow:`<h2>서술 구조</h2><p>阿毘達磨를 뿌리로, 계품이 다루는 순서대로 개념이 퍼져 나가는 나무이다. 첫 갈래는 有漏와 無漏이다. 옆에서 보면 나무, 위에서 보면 성좌가 된다.</p><h3>읽는 법</h3><ul><li>높이: 본문이 그 말을 다루는 순서이다. 왼쪽의 수는 게송 번호이다.</li><li>실선 줄기(뼈대): 본문이 직접 나누거나 열거하거나 풀이한 관계이다. 개념어 ${boneCount}개가 여기에 든다. 위에 달린 말이 많을수록 굵으며, 연결 강도가 아니다.</li><li>점선(잔가지): 그런 문장이 없는 개념어 ${NC-boneCount}개이다. 처음 나온 대목부터 보아, 이미 다룬 말 가운데 가장 강하게 이어진 말에 자동으로 달았다. 달 만한 말이 없으면 뿌리에 단다.</li><li>금빛 선: 道諦와 有為처럼 다른 가지로 건너가는 관계이다.</li><li>색: 有漏, 無漏, 有為 가운데 어느 가지에 달렸는지를 나타낸다.</li><li>별의 넓이: 개념어 성좌와 같은 자로 빈도를 나타낸다.</li><li>테를 두른 별: 인명, 학파(테 둘), 문헌명이다. 처음 나온 대목부터 보아, 이미 다룬 뼈대의 말 가운데 가장 강하게 이어진 말에 점선으로 단다. 여러 곳에 나오는 이름도 한 곳에만 달며, 누르면 나오는 곳이 모두 보인다. 줄기의 굵기에는 넣지 않는다.</li></ul><p>‘강한 연결’을 켜면 세 번 이상 함께 나오고 강도가 0.4 이상인 말끼리 회색 선으로 잇는다. 말을 고른 때에는 그 말과 강하게 이어진 말을 보인다.</p><h3>조작</h3><p>‘자라게 하기’를 누르면 1.1부터 1.48까지 차례로 자란다. 막대를 끌어 한 대목에 멈출 수도 있다. 별이나 줄기를 누르면 뿌리에서 오는 길과 근거 문장이 나온다. 빈 곳을 누르면 처음으로 돌아간다.</p><p class="soft">줄기는 서술의 순서와 갈래를 나타내며, 교리의 상하 관계가 아니다. 뼈대는 편자가 정한 것이다.</p>`,grow2:`<h2>서술 구조</h2><p>阿毘達磨를 뿌리로 개념이 퍼져 나가는 3차원 나무를 옆에서 본 측면도이다. 높이, 별의 넓이, 줄기는 3차원과 같고 앞뒤의 깊이만 뺐다.</p><h3>읽는 법</h3><ul><li>높이: 본문이 그 말을 다루는 순서이다. 아래에서 위로 올라가며, 왼쪽의 수와 가로줄이 게송 번호이다.</li><li>실선(뼈대): 본문이 직접 나누거나 열거하거나 풀이한 관계이다. 위에 달린 말이 많을수록 굵다.</li><li>점선: 잔가지와 이름이다. 가장 강하게 이어진 말에 자동으로 달았다.</li><li>금빛 선: 다른 가지로 건너가는 관계이다.</li><li>별의 넓이는 빈도, 색은 有漏·無漏·有為의 가지를 나타낸다.</li></ul><p>별이 가장 덜 겹치는 쪽에서 보았다. 그래도 겹치는 별은 높이를 지킨 채 옆으로만 조금 비켰고, 넓은 화면에서는 좌우를 벌렸으므로, 좌우의 거리에는 뜻이 없다.</p><h3>조작</h3><p>끌면 옮겨지고, 바퀴나 두 손가락으로 크게 하면 감추어진 글자가 나타난다. 별이나 줄기를 누르면 뿌리에서 오는 길과 근거 문장이 나오고, 빈 곳을 누르면 풀린다. ‘자라게 하기’와 막대도 3차원과 똑같이 쓴다.</p><p class="soft">줄기는 서술의 순서와 갈래를 나타내며, 교리의 상하 관계가 아니다. 뼈대는 편자가 정한 것이다.</p>`,talk:`<h2>반론과 답변</h2><p>어느 말이 어느 말에 응하는지를 이은 나무이다. 옆에서 보면 서술 구조, 위에서 보면 성좌가 된다.</p><h3>읽는 법</h3><ul><li>가운데 기둥: 논쟁이 있는 게송 단위 ${talks.size}개가 본문의 순서대로 놓인다.</li><li>가지: 첫 말이 기둥에서 뻗고, 그 말에 응한 말이 차례로 바깥에 달린다. 한 말에 답이 둘이면 갈래가 나뉜다.</li><li>높이: 말이 나오는 순서이다. 별의 넓이는 그 말의 글자 수이다.</li><li>색: 말하는 이이다. 줄기의 색은 대상에서 응하는 말로 옮겨 간다.</li><li>점선: 되물음과 매듭이다. 둘 이상에 응하면 나머지는 옅은 선으로 잇는다.</li></ul><p>별을 누르면 처음 반론까지 거슬러 올라가는 줄기와 그 말에 이어진 응답이 남는다. 기둥의 게송을 누르면 그 대목의 말이 모두 나온다. ‘글로 읽기’를 누르면 원문을 좌우로 맞대어 읽을 수 있다(왼쪽은 논적과 논파되는 설, 오른쪽은 논주).</p><p class="soft">짝은 편자가 정한 초안이다. 어구 풀이나 설명을 겨눈 첫 반론에는 대상이 없어 기둥에 바로 단다. ‘가장 긴 이음’은 첫 말에서 끝 말까지 이어지는 말의 수이며, 앞 게송 단위에서 이어진 것도 센다.</p>`,tree:`<h2>개념어 성좌</h2><p>개념어 ${NC}개를 등장 빈도와 연결 강도로 놓은 3차원 나무이다. 과목과 게송의 구분은 쓰지 않았다.</p><h3>빈도</h3><ul><li>별의 넓이가 빈도에 비례한다. 네 배 자주 나오면 지름이 두 배이다. 앞에 있든 뒤에 있든 같은 빈도는 같은 크기이다.</li></ul><h3>연결 강도</h3><ul><li>줄기: 개념어마다 자기보다 자주 나오는 말 가운데 가장 강하게 이어진 말에 매달린다. 뿌리는 가장 자주 나오는 ${esc(C[0].h)}이다.</li><li>금빛 곡선: 강도 0.4 이상으로 이어진 말이다. 문턱값은 위의 막대로 바꾼다.</li><li>선의 굵기: 줄기와 금빛 선 모두 강도에 정비례한다. 왼쪽 아래의 자로 크기와 굵기를 읽는다.</li><li>자리: 정해 둔 중심이 없다. 모든 별이 서로 밀어내고, 강하게 이어진 말끼리는 세게 끌어당겨 가까이 모인다. 그러므로 뜻이 있는 것은 별과 별 사이의 거리이며, 화면의 가운데나 방향에는 뜻이 없다.</li><li>색: 이어진 힘, 곧 세 번 이상 함께 나온 말들과의 강도를 모두 더한 값이다. 위의 눈금을 따른다.</li></ul><p>강도는 두 값을 곱한 것이다.</p><ul><li>함께 나오는 정도: 우연히 만날 정도를 뺀 값(NPMI)이다. 1이면 늘 함께 나오고 0이면 우연과 같다.</li><li>본문에서의 가까움: 바로 붙어 있으면 1이고, 사이에 20자가 놓일 때마다 반으로 준다.</li></ul><p>‘본문 거리 반영’을 끄면 함께 나오는 정도만으로 다시 놓인다.</p><h3>인명·학파·문헌명</h3><p>테를 두른 별은 인명 ${D.names.filter(c=>c.kind==='per').length}개, 학파 ${D.names.filter(c=>c.kind==='org').length}개, 문헌명 ${D.names.filter(c=>c.kind==='wk').length}개이다. 학파는 테가 둘이고 글자에 테두리가 있으며, 對法諸師처럼 논사의 무리를 부르는 말도 넣었다. 크기는 개념어와 같은 자로 빈도를 나타낸다(테는 크기에 넣지 않는다). 같은 단락에 나오는 개념어에 끌려 놓이고, 가장 강하게 이어진 개념어에 매단다.</p><p class="soft">이름은 개념어의 빈도, 강도, 줄기, 이어진 힘의 셈에 들어가지 않는다. 對法藏처럼 개념어이면서 문헌명인 말은 양쪽에 따로 두되, 같은 글자끼리는 함께 나온 것으로 치지 않는다.</p><h3>조작</h3><p>별을 누르면 강한 연결 20개와 뿌리까지의 줄기가 남는다. ‘이 말을 가운데로’를 누르면 그 말을 중심으로 강할수록 가깝게 다시 놓인다. 금빛 선을 누르면 함께 나온 단락이 열리고, 빈 곳을 누르면 처음으로 돌아간다.</p><p>별을 끌면 이어진 별들이 따라 움직이고, 나머지도 서로 밀려 자리를 다시 잡는다. 놓으면 힘이 다시 맞는 자리에서 멈춘다(처음 자리와 조금 다를 수 있다). 빈 곳을 끌면 화면이 돌아가고, 바퀴를 굴리면 다가간다. Shift를 누르고 끌면 화면이 옮겨진다.</p><p class="soft">한두 번만 함께 나온 말의 줄기는 옅게 그린다. 드문 말끼리 붙어 나오면 한 번만으로도 강도가 1에 가까워 굵게 보이지만 근거는 약하다.</p>`,
 heat:`<h2>빈도와 강도</h2><p>줄은 개념어, 칸은 게송 단위이다. 칸의 색은 그곳에 나온 횟수이다(위의 눈금 참조).</p><p>강도는 하나로 합치지 않고 넷으로 나누어 보인다.</p><ul><li>빈도: 나온 횟수</li><li>분포: 나온 게송 단위의 수</li><li>풀이: 뜻을 푼 곳의 수</li><li>논쟁: 전체 출현 가운데 논쟁 단락에 나온 비율</li></ul><p>‘보일 말’을 인명·학파·문헌명으로 바꾸면 이름이 나오는 자리를 볼 수 있다. 말을 누르면 자세한 내용이 나온다.</p>`};
 function guide(v){info.innerHTML=GUIDE[v==='grow'&&flatOn?'grow2':v]+(v==='talk'?talkTable():'')}
 let made={};function show(v,u,id){hint('');$$('.view').forEach(s=>s.hidden=s.id!==v);$$('[role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));guide(v);if(v==='tree'){if(sky)sky.dirty=true;if(picked!==null)aboutConcept(picked)}else if(v==='grow'){if(!made.grow){made.grow=1;startGrow()}if(bough)bough.dirty=true;if(bud!==null)aboutLimb(bud)}else if(v==='talk')openDebate(u,id);else if(!made.heat){heat();made.heat=1}}
