@@ -6,11 +6,11 @@
 
 ## 공개 화면
 
-- **계품 단독 (미검수 초안)**: https://seongcheol-git.github.io/visualization_of_abhidharmakosa/
+- **계품 단독 (미검수 초안)**: https://ibodhian.github.io/visualization_of_abhidharmakosa/
   - 「分別界品」 게송 단위 54개, 개념어 455개(본문 정의·풀이 수록 220개), 인명 7개, 학파 5개, 문헌명 12개
-- **근품 단독 (미검수 초안)**: https://seongcheol-git.github.io/visualization_of_abhidharmakosa/indriya.html
+- **근품 단독 (미검수 초안)**: https://ibodhian.github.io/visualization_of_abhidharmakosa/indriya.html
   - 「分別根品」 게송 단위 70개, 개념어 590개(근품 정의·풀이 수록 204개, 앞 품 계품 정의 연계 +66개), 인명 14개, 학파 8개, 문헌명 7개
-- **계품·근품 합본 (미검수 초안)**: https://seongcheol-git.github.io/visualization_of_abhidharmakosa/combined.html
+- **계품·근품 합본 (미검수 초안)**: https://ibodhian.github.io/visualization_of_abhidharmakosa/combined.html
   - 계품과 근품을 나란히 두고 공통 개념어와 품 간 이어짐(二十二根·有爲), 양 품의 정의·풀이를 함께 살피는 화면
 
 ## 화면 구성
