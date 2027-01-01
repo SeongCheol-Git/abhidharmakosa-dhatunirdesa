@@ -532,7 +532,7 @@ const talkTable=()=>`<h3>게송별 논쟁</h3><table><tr><th>게송</th><th>반�
 
 /* 반론과 답변의 나무: 게송 단위가 서술의 순서대로 가운데 기둥에 놓이고, 거기서 물음과 반론, 답변이 가지로 뻗는다.
    높이 = 말이 나오는 순서, 줄기 = 응하는 관계(XML의 listRelation "dialogue"), 별의 넓이 = 말의 글자 수 */
-const VOICE=['--f0','--f3','--f2','--f1'],SAYDOT=.0074,opening=t=>{const l=t.split(/[，。；：？！、]/).filter(Boolean),s=l[0].length<4&&l[1]?l[0]+'，'+l[1]:l[0];return s.length>9?s.slice(0,8)+'…':s};
+const VOICE=['--f0','--f3','--f2','--f1'],SAYDOT=.0074,opening=t=>{const l=t.split(/[,.·:;?!]/).filter(Boolean),s=l[0].length<4&&l[1]?l[0]+', '+l[1]:l[0];return s.length>9?s.slice(0,8)+'…':s};
 // 마디: 게송 단위(unit), 말(say), 논파되는 다른 설(other). 차례대로 늘어놓으며, 다른 설은 그것을 논파하는 말 바로 앞에 둔다
 const says=[],seatOf=new Map();
 (function gather(){const add=(id,x)=>{seatOf.set(id,says.length);says.push({i:says.length,id,o:{},ring:0,home:null,j:null,kind:'',more:[],...x})};
